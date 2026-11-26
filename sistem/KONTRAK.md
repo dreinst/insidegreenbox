@@ -604,6 +604,15 @@ Permintaan pemilik 26 November 2026:
     - Bilah gulir sidebar tipis dengan warna yang menyatu dengan sidebar (`scrollbar-width: thin`, cadangan `::-webkit-scrollbar`).
     - Tes: `tests/samping.test.ts` (cookie), `tests/e2e/lipat.mjs` (grup aktif terbuka, grup lain tertutup, klik dan papan ketik, pilihan diingat sesudah muat ulang dan sudah ada di HTML server, potret Owner, Finance, Kasir, lebar isi di 1440, 1920, 2560, dan 390 px, kaki sidebar). Uji klik lain membuka grup lewat helper bersama `tests/e2e/sidebar.mjs` (`bukaGrupSamping`, `klikSamping`, `bukaSemuaGrupSamping`).
 
+Template kerja staf, tahap 1 (analisis `~/ndru/greenbox-aset/template-gb/ANALISIS-template.md`, pemilik setuju dikerjakan bertahap 26 November 2026). Hanya celah yang aturannya sudah jelas; pertanyaan untuk pemilik di bagian 4 analisis itu belum dijawab dan tidak dikerjakan di sini.
+
+163. Rekap Penjualan per metode bayar (padanan baris QRIS, EDC, Transfer, Cash di GB Sales dan Total Penjualan Harian di Form Penjualan, ANALISIS baris 10; tanpa migrasi). `rekapPenjualan` mengembalikan `metode` (daftar kolom) dan `perMetode` per baris berisi jumlah `sale_payment.amount` penjualan Selesai per metode, dikelompokkan dengan kunci yang sama dengan barisnya (per hari, per kasir, atau per shift). Rincian:
+    - Kolom metode: semua metode bayar aktif, ditambah metode nonaktif yang punya pembayaran di rentang itu, urut id. Metode aktif tanpa pembayaran tampil 0, jadi kolomnya tetap sama dari hari ke hari seperti GB Sales.
+    - Letak: sesudah "Total diterima" dan sebelum HPP, di tabel halaman dan CSV (`tabelRekap`), juga baris Jumlah. Nilainya uang diterima sesudah pembulatan tunai (butir 155), sehingga jumlah semua kolom metode sama dengan Total diterima di setiap baris. Penjualan void tidak ikut.
+    - Saringan metode tetap menyaring penjualan yang memakai metode itu; penjualan campuran ikut dengan semua metodenya.
+    - Rumus GB Sales yang salah (rata-rata empat hari, Total Pemasukan tanpa EDC dan Transfer) tidak dibawa. Rekap mingguan, pajak 10%, dan jatah belanja menunggu jawaban pemilik (ANALISIS 4 butir 1, 2, dan 5).
+    - Tes: `tests/laporan.test.ts` (angka per metode per hari cocok dengan penjualan uji, jumlah sama dengan total, CSV, metode nonaktif).
+
 ## 12. Persediaan dan mesin stok (tahap 4A)
 
 ### 12.1 Prinsip

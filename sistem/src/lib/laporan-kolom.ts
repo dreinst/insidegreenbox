@@ -34,6 +34,8 @@ export function tabelRekap(d: Awaited<ReturnType<typeof rekapPenjualan>>, opsi: 
     // Pembulatan tunai ke Rp 500 (KONTRAK 11 butir 155); Total diterima sudah termasuk pembulatan.
     { h: 'Pembulatan', v: (b) => b.pembulatan, jenis: 'selisih' },
     { h: 'Total diterima', v: (b) => b.total, jenis: 'uang' },
+    // Satu kolom per metode bayar (KONTRAK 11 butir 163), jumlahnya sama dengan Total diterima.
+    ...d.metode.map((m): Kolom<BarisRekap> => ({ h: m.nama, v: (b) => b.perMetode[m.id] ?? 0, jenis: 'uang' })),
   ]
   if (opsi.nilai) kolom.push({ h: 'HPP', v: (b) => b.hpp, jenis: 'uang' }, { h: 'Laba kotor', v: (b) => b.laba, jenis: 'uang' }, { h: 'Persen laba', v: (b) => b.persenLaba, jenis: 'persen' })
   if (opsi.void) kolom.push({ h: 'Void', v: (b) => b.nVoid, jenis: 'angka' }, { h: 'Nilai void', v: (b) => b.nilaiVoid, jenis: 'uang' })

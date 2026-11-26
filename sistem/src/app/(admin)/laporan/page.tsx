@@ -46,6 +46,7 @@ export default async function RekapPenjualan({ searchParams }: { searchParams: P
         ]}
       />
       <TabelLaporan tabel={t} judul={`Rekap penjualan ${KELOMPOK_REKAP[d.kelompok].toLowerCase()}`} kunci={(b) => b.kunci} kosong="Tidak ada penjualan pada rentang dan saringan ini." />
+      <p className="redup kecil">Kolom {d.metode.map((m) => m.nama).join(', ')} berisi uang diterima per metode bayar, sesudah pembulatan tunai. Jumlah kolom itu sama dengan Total diterima.</p>
       {nilai ? <p className="redup kecil">HPP adalah nilai bahan resep yang keluar saat penjualan. Menu tanpa resep dan penjualan sebelum potong stok berjalan ber-HPP 0.</p> : null}
     </>
   )
