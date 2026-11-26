@@ -55,6 +55,8 @@ export const KUNCI_INTI = [
   'kas_laci', 'kas_besar', 'bank', 'kliring', 'persediaan', 'bdp', 'hutang_usaha', 'grni', 'ppn_masukan', 'uang_muka_beli', 'pajak_pb1',
   'saldo_awal', 'laba_ditahan', 'laba_berjalan', 'penjualan', 'pendapatan_service', 'potongan_penjualan', 'potongan_promo', 'hpp',
   'piutang_usaha', 'penjualan_b2b', 'retur_penjualan', 'aset_tetap', 'akumulasi_penyusutan',
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 165): hanya digerakkan pengambilan dan pengembalian uang laci.
+  'laci_pinjam',
 ]
 export const AWALAN_INTI = ['bank.', 'kliring.', 'persediaan.', 'aset_tetap.', 'akumulasi_penyusutan.']
 // Tanpa izin Setujui Kas (Admin), lawan hanya akun beban dan pendapatan yang bukan inti.

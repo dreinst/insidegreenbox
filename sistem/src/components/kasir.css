@@ -169,6 +169,10 @@
 .struk-dl dd.uang { white-space: nowrap; flex: none }
 .struk-total { margin-top: 4px; font-weight: 800; font-size: 15px }
 .struk-total dt { color: inherit }
+/* Slip uang laci (KONTRAK 11 butir 165): jumlah di satu baris dan dua kotak tanda tangan. */
+.slip-laci .struk-total { display: flex; justify-content: space-between; gap: 10px }
+.slip-ttd { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px }
+.slip-ttd > div { min-height: 84px; border: 1px solid #9EA29A; border-radius: 4px; padding: 6px; display: flex; align-items: flex-end; justify-content: center; color: #4A4D47; font-size: 12px }
 .struk-baris { list-style: none; margin: 0; padding: 0 }
 .struk-baris li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0 }
 .struk-baris span { min-width: 0; overflow-wrap: anywhere }

@@ -7,10 +7,11 @@ import { db } from '@/lib/db'
 import { rupiah } from '@/lib/hitung-kasir'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
-import { ambilShift, rekapMetode } from '@/lib/shift'
+import { ambilShift, daftarPengambilan, pilihanPengambil, rekapMetode } from '@/lib/shift'
 import { formatWaktu } from '@/lib/waktu'
 import { alasanShiftAksi, kasLaciAksi, setujuiShiftAksi, tutupShiftAksi } from '../aksi'
 import { FormAlasan, FormKas, FormSetujui, FormTutup } from '../form'
+import '@/app/(admin)/master.css'
 import '@/components/kasir.css'
 
 export const metadata: Metadata = { title: 'Shift' }
@@ -29,6 +30,15 @@ export default async function RincianShift({ params, searchParams }: { params: P
     s.closedBy ? db.appUser.findUnique({ where: { id: s.closedBy }, select: { name: true } }) : null,
   ])
   const bolehUbah = buka && punyaIzin(p.izin, 'kasir.shift', 'U')
+  // Pengambilan uang laci yang harus kembali (KONTRAK 11 butir 165): di shift yang berjalan semua yang belum kembali di
+  // laci lokasi ini (bisa dikembalikan di sini), di shift tertutup pengambilan shift itu beserta statusnya.
+  const [pengambilan, pengguna] = await Promise.all([
+    daftarPengambilan(db, buka ? { locationId: s.locationId, terbuka: true } : { shiftId: id }),
+    bolehUbah ? pilihanPengambil(db) : [],
+  ])
+  const belumKembali = pengambilan.filter((m) => m.sisa > 0)
+  const pilihanKembali = belumKembali.map((m) => ({ id: m.id, sisa: m.sisa, label: `#${m.id} ${m.takenByName || 'tanpa nama'}, sisa ${rupiah(m.sisa)} (shift #${m.shiftId})` }))
+  const slip = (m: { kind: string; mustReturn: boolean; takenByName: string; returnOfId: number | null }) => m.mustReturn || m.returnOfId !== null || (m.kind === 'keluar' && m.takenByName !== '')
   const bolehSetuju = s.status === 'PerluPersetujuan' && punyaIzin(p.izin, 'kasir.shift', 'S')
   // tahap 6C: alasan selisih diisi kasir pemilik shift atau Owner dan Admin (ambilShift sudah membatasi siapa yang melihat).
   const bolehAlasan = s.reasonMissing && punyaIzin(p.izin, 'kasir.shift', 'U')
@@ -175,14 +185,67 @@ export default async function RincianShift({ params, searchParams }: { params: P
         ) : null}
       </div>
 
+      {pengambilan.length ? (
+        <section className={`kartu tanpa-isi${belumKembali.length ? ' sorot' : ''}`} aria-labelledby="j-ambil">
+          <h2 id="j-ambil" className="kartu-judul-dalam">
+            {buka ? 'Uang laci yang belum dikembalikan' : 'Pengambilan uang laci di shift ini'}
+          </h2>
+          <p className="redup kartu-judul-dalam">
+            {buka
+              ? `${belumKembali.length} pengambilan di laci ${s.location.name} senilai ${rupiah(belumKembali.reduce((n, m) => n + m.sisa, 0))} belum kembali. Pengembaliannya dicatat lewat Kas masuk dengan memilih pengambilannya.`
+              : belumKembali.length
+                ? `${belumKembali.length} pengambilan belum kembali senilai ${rupiah(belumKembali.reduce((n, m) => n + m.sisa, 0))}.`
+                : 'Semua sudah dikembalikan.'}
+          </p>
+          <table className="tabel">
+            <thead>
+              <tr>
+                <th scope="col">No</th>
+                <th scope="col">Waktu ambil</th>
+                <th scope="col">Pengambil</th>
+                <th scope="col">Keperluan</th>
+                <th scope="col">Diambil</th>
+                <th scope="col">Sudah kembali</th>
+                <th scope="col">Sisa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pengambilan.map((m) => (
+                <tr key={m.id}>
+                  <td data-label="No">
+                    <Link href={`/slip-laci/${m.id}`}>#{m.id}</Link>
+                    {m.shiftId !== s.id ? <small className="redup"> shift #{m.shiftId}</small> : null}
+                  </td>
+                  <td data-label="Waktu ambil">{formatWaktu(m.at)}</td>
+                  <td data-label="Pengambil">{m.takenByName || '-'}</td>
+                  <td data-label="Keperluan" className="pecah">
+                    {m.reason}
+                  </td>
+                  <td data-label="Diambil">{rupiah(m.amount)}</td>
+                  <td data-label="Sudah kembali">{rupiah(m.kembali)}</td>
+                  <td data-label="Sisa" className={m.sisa > 0 ? 'teks-merah tebal' : undefined}>
+                    {m.sisa > 0 ? rupiah(m.sisa) : 'Lunas'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
       {bolehUbah ? (
         <div className="kisi rata-atas">
           <section className="kartu" aria-labelledby="j-laci">
             <h2 id="j-laci">Kas masuk dan keluar laci</h2>
-            <FormKas aksi={kasLaciAksi.bind(null, s.id)} />
+            <FormKas aksi={kasLaciAksi.bind(null, s.id)} pengguna={pengguna} terbuka={pilihanKembali} />
           </section>
           <section className="kartu" aria-labelledby="j-tutup">
             <h2 id="j-tutup">Tutup shift</h2>
+            {belumKembali.length ? (
+              <p className="pesan peringatan" role="status">
+                Masih ada {belumKembali.length} pengambilan uang laci senilai {rupiah(belumKembali.reduce((n, m) => n + m.sisa, 0))} yang belum kembali. Uang itu tidak ada di laci saat dihitung; catat pengembaliannya dulu bila uangnya sudah kembali.
+              </p>
+            ) : null}
             <FormTutup aksi={tutupShiftAksi.bind(null, s.id)} />
           </section>
         </div>
@@ -200,17 +263,21 @@ export default async function RincianShift({ params, searchParams }: { params: P
                 <th scope="col">Jenis</th>
                 <th scope="col">Jumlah</th>
                 <th scope="col">Alasan</th>
+                <th scope="col">Pengambil</th>
+                <th scope="col">Slip</th>
               </tr>
             </thead>
             <tbody>
               {s.shiftCashMoves.map((m) => (
                 <tr key={m.id}>
                   <td data-label="Waktu">{formatWaktu(m.at)}</td>
-                  <td data-label="Jenis">{m.kind === 'masuk' ? 'Kas masuk' : 'Kas keluar'}</td>
+                  <td data-label="Jenis">{m.returnOfId ? 'Pengembalian' : m.mustReturn ? 'Ambil, harus kembali' : m.kind === 'masuk' ? 'Kas masuk' : 'Kas keluar'}</td>
                   <td data-label="Jumlah">{rupiah(m.amount)}</td>
                   <td data-label="Alasan" className="pecah">
                     {m.reason}
                   </td>
+                  <td data-label="Pengambil">{m.takenByName || (m.returnOfId ? `ambil #${m.returnOfId}` : '-')}</td>
+                  <td data-label="Slip">{slip(m) ? <Link href={`/slip-laci/${m.id}`}>Cetak slip #{m.id}</Link> : '-'}</td>
                 </tr>
               ))}
             </tbody>

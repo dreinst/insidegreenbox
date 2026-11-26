@@ -133,6 +133,11 @@ export const NAMA_PERISTIWA: Record<string, string> = {
   'shift.tutup': 'Tutup shift',
   'shift.setujui': 'Setujui selisih shift',
   'shift.alasan_selisih': 'Isi alasan selisih',
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 165 sampai 167)
+  'shift.kas_kembali': 'Pengembalian uang laci',
+  'shift.serah_terima': 'Serah terima shift',
+  'waste.catat': 'Catat waste menu',
+  'waste.batal': 'Batal waste menu',
   'penjualan.simpan': 'Simpan penjualan',
   'penjualan.void': 'Void penjualan',
   // tahap 4A
@@ -406,6 +411,9 @@ export const NAMA_ENTITAS: Record<string, string> = {
   // tahap 3B
   shift: 'Shift kasir',
   sale: 'Penjualan',
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 166 dan 167)
+  shift_handover: 'Serah terima shift',
+  menu_waste: 'Waste menu',
   // tahap 4A
   product: 'Produk',
   product_unit: 'Konversi satuan',

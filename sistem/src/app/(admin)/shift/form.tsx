@@ -22,27 +22,94 @@ export function FormBuka({ aksi }: { aksi: Aksi }) {
   )
 }
 
-export function FormKas({ aksi }: { aksi: Aksi }) {
+// Pengambilan yang bisa dikembalikan di laci ini (KONTRAK 11 butir 165).
+export type PilihanKembali = { id: number; label: string; sisa: number }
+
+export function FormKas({ aksi, pengguna, terbuka }: { aksi: Aksi; pengguna: { id: number; name: string }[]; terbuka: PilihanKembali[] }) {
   const [hasil, kirim] = useActionState(aksi, HASIL_AWAL)
+  return <IsiKas key={hasil.n} hasil={hasil} kirim={kirim} pengguna={pengguna} terbuka={terbuka} />
+}
+
+function IsiKas({ hasil, kirim, pengguna, terbuka }: { hasil: HasilAksi; kirim: (fd: FormData) => void; pengguna: { id: number; name: string }[]; terbuka: PilihanKembali[] }) {
   const galat = galatKolom(hasil, 'jenis')
-  const jenis = nilaiAwal(hasil, 'jenis', 'keluar')
+  const [jenis, setJenis] = useState(nilaiAwal(hasil, 'jenis', 'keluar'))
+  const [pengambil, setPengambil] = useState(nilaiAwal(hasil, 'diambilOleh', ''))
+  const [kembaliDari, setKembaliDari] = useState(nilaiAwal(hasil, 'kembaliDari', ''))
+  const galatPengambil = galatKolom(hasil, 'diambilOleh')
+  const galatKembali = galatKolom(hasil, 'kembaliDari')
+  const keluar = jenis === 'keluar'
   return (
-    <form action={kirim} key={hasil.n} className="form" noValidate>
+    <form action={kirim} className="form" noValidate>
       <PesanHasil hasil={hasil} />
       <fieldset className={`pilih-jenis${galat ? ' salah' : ''}`}>
         <legend>Jenis</legend>
         <label>
-          <input type="radio" name="jenis" value="keluar" defaultChecked={jenis === 'keluar'} /> Kas keluar
+          <input type="radio" name="jenis" value="keluar" checked={keluar} onChange={() => setJenis('keluar')} /> Kas keluar atau ambil uang
         </label>
         <label>
-          <input type="radio" name="jenis" value="masuk" defaultChecked={jenis === 'masuk'} /> Kas masuk
+          <input type="radio" name="jenis" value="masuk" checked={!keluar} onChange={() => setJenis('masuk')} /> Kas masuk atau pengembalian
         </label>
         {galat ? <small className="galat-kolom">{galat}</small> : null}
       </fieldset>
       <div className="kisi-form jarak-atas">
         <KolomAngka nama="jumlah" label="Jumlah" hasil={hasil} wajib />
-        <KolomTeks nama="alasan" label="Alasan" hasil={hasil} wajib maxLength={120} bantuan="Contoh: beli es batu, tambah uang receh." />
+        {keluar ? (
+          <div className={`kolom${galatPengambil ? ' salah' : ''}`}>
+            <label htmlFor="k-diambilOleh">Diambil oleh (boleh kosong)</label>
+            <select id="k-diambilOleh" name="diambilOleh" value={pengambil} onChange={(e) => setPengambil(e.target.value)} aria-invalid={galatPengambil ? true : undefined} aria-describedby={galatPengambil ? 'g-diambilOleh' : 'b-diambilOleh'}>
+              <option value="">Tidak disebut</option>
+              {pengguna.map((u) => (
+                <option key={u.id} value={`u:${u.id}`}>
+                  {u.name}
+                </option>
+              ))}
+              <option value="lain">Nama lain</option>
+            </select>
+            {galatPengambil ? (
+              <small id="g-diambilOleh" className="galat-kolom">
+                {galatPengambil}
+              </small>
+            ) : (
+              <small id="b-diambilOleh">Isi bila uang diambil orang lain, misalnya untuk belanja mendadak.</small>
+            )}
+          </div>
+        ) : terbuka.length ? (
+          <div className={`kolom${galatKembali ? ' salah' : ''}`}>
+            <label htmlFor="k-kembaliDari">Pengembalian dari (boleh kosong)</label>
+            <select id="k-kembaliDari" name="kembaliDari" value={kembaliDari} onChange={(e) => setKembaliDari(e.target.value)} aria-invalid={galatKembali ? true : undefined} aria-describedby={galatKembali ? 'g-kembaliDari' : 'b-kembaliDari'}>
+              <option value="">Bukan pengembalian</option>
+              {terbuka.map((t) => (
+                <option key={t.id} value={String(t.id)}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            {galatKembali ? (
+              <small id="g-kembaliDari" className="galat-kolom">
+                {galatKembali}
+              </small>
+            ) : (
+              <small id="b-kembaliDari">Pilih pengambilan yang uangnya dikembalikan ke laci.</small>
+            )}
+          </div>
+        ) : null}
+        {keluar && pengambil === 'lain' ? <KolomTeks nama="namaPengambil" label="Nama pengambil" hasil={hasil} wajib maxLength={80} /> : null}
+        <KolomTeks
+          nama="alasan"
+          label={keluar ? 'Keperluan' : kembaliDari ? 'Alasan (boleh kosong)' : 'Alasan'}
+          hasil={hasil}
+          wajib={keluar || !kembaliDari}
+          maxLength={120}
+          bantuan={keluar ? 'Contoh: beli es batu, belanja pasar, pinjam sementara.' : kembaliDari ? 'Kosong berarti "Pengembalian" dengan nama pengambil.' : 'Contoh: tambah uang receh dari kas besar.'}
+        />
       </div>
+      {keluar ? (
+        <div className="kolom centang">
+          <label className="centang-baris">
+            <input type="checkbox" name="harusKembali" defaultChecked={nilaiAwal(hasil, 'harusKembali', '') === 'on'} /> Uang ini harus dikembalikan ke laci
+          </label>
+        </div>
+      ) : null}
       <div className="tombol-baris">
         <TombolKirim kelas="btn sekunder">Catat kas laci</TombolKirim>
       </div>

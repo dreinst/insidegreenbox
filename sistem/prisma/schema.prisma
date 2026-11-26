@@ -1479,8 +1479,17 @@ model ShiftCashMove {
   amount    BigInt
   reason    String
   createdBy Int?     @map("created_by")
+  // Template kerja staf (KONTRAK 11 butir 165): pengambil uang laci (pengguna atau nama bebas), penanda harus kembali,
+  // dan kas masuk yang mengembalikan pengambilan itu.
+  takenBy     Int?            @map("taken_by")
+  takenByName String          @default("") @map("taken_by_name")
+  mustReturn  Boolean         @default(false) @map("must_return")
+  returnOfId  Int?            @map("return_of_id")
+  returnOf    ShiftCashMove?  @relation("PengembalianLaci", fields: [returnOfId], references: [id], onDelete: Restrict)
+  returns     ShiftCashMove[] @relation("PengembalianLaci")
 
   @@index([shiftId])
+  @@index([returnOfId])
   @@map("shift_cash_move")
 }
 
