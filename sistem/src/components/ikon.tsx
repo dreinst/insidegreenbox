@@ -287,6 +287,19 @@ const JALUR: Record<string, React.ReactNode> = {
       <path d="M6.5 9h2M6.5 13h2M15.5 9l1.2 1.2 2-2.4M15.5 14l1.2 1.2 2-2.4" />
     </>
   ),
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 164 dan 167).
+  posisikas: (
+    <>
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M3 10h18M7 15h3M14 15h3" />
+    </>
+  ),
+  waste: (
+    <>
+      <path d="M5 7h14M10 4h4M7 7l1 13h8l1-13" />
+      <path d="M10 11v6M14 11v6" />
+    </>
+  ),
   // tahap 6B: aset tetap dan anggaran.
   aset: (
     <>

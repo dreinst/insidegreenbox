@@ -38,6 +38,7 @@ const matriks = async (roleId: number) => {
 }
 const tgl = () => hariIni().toISOString().slice(0, 10)
 const ditolak = (f: () => Promise<unknown>) => assert.rejects(f, (e: unknown) => e instanceof GalatIzin)
+const MENU_SESUDAH_161 = ['kas.posisi', 'stok.waste']
 const MIGRASI = readFileSync(new URL('../prisma/migrations/20261126100000_peran_superadmin_finance/migration.sql', import.meta.url), 'utf8')
 
 async function jalankanMigrasi() {
@@ -236,10 +237,12 @@ describe('migrasi 20261126100000_peran_superadmin_finance', () => {
     const s = await db.role.findUniqueOrThrow({ where: { code: 'superadmin' } })
     const f = await db.role.findUniqueOrThrow({ where: { code: 'finance' } })
     assert.equal(s.isSystem && f.isSystem && s.active && f.active, true)
-    assert.equal(await db.rolePermission.count(), sebelum + 2 * MENU_IZIN.length)
+    // Kode menu yang ditambah sesudah migrasi ini (KONTRAK 11 butir 164 dan 167) diisi migrasinya sendiri.
+    const lama = MENU_IZIN.filter((m) => !MENU_SESUDAH_161.includes(m.kode))
+    assert.equal(await db.rolePermission.count(), sebelum + 2 * lama.length)
     const izinS = await muatIzin(db, s.id)
     const izinF = await muatIzin(db, f.id)
-    for (const m of MENU_IZIN) {
+    for (const m of lama) {
       assert.equal(izinS[m.kode] ?? '', m.bawaan.superadmin, `superadmin ${m.kode}`)
       assert.equal(izinF[m.kode] ?? '', m.bawaan.finance, `finance ${m.kode}`)
     }

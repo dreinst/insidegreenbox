@@ -43,12 +43,12 @@ const SIDEBAR_HARAP = {
   // tahap 5B: grup Akuntansi sesudah Keuangan; Admin hanya Akun dan Pemetaan.
   // tahap 5C: Kas Masuk/Keluar, Pindah Dana, dan Rekonsiliasi Bank di awal grup Keuangan; Admin hanya Kas Masuk/Keluar.
   // KONTRAK 11 butir 158: Menunggu Persetujuan sesudah Beranda untuk peran yang memegang Setujui di salah satu modul.
-  owner: ['Beranda', 'Perlu Disetujui', ...KASIR_3B, 'PIN Kasir', 'Setoran POS', 'Metode Bayar', 'Menu dan Harga', 'Promo', 'Member', ...STOK_4A, ...PRODUKSI_4B, ...BELI_4C, ...B2B_6A, 'Kas Masuk/Keluar', 'Pindah Dana', 'Rekonsiliasi Bank', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', ...AKUNTANSI_5B, ...ASET_6B, 'Laporan', 'Lokasi', 'Profil Usaha', 'Pengguna', 'Peran dan Izin', 'Saklar Fitur', 'Aturan Persetujuan', 'Jejak Audit'],
+  owner: ['Beranda', 'Perlu Disetujui', ...KASIR_3B, 'PIN Kasir', 'Setoran POS', 'Metode Bayar', 'Menu dan Harga', 'Promo', 'Member', ...STOK_4A, ...PRODUKSI_4B, ...BELI_4C, ...B2B_6A, 'Kas Masuk/Keluar', 'Pindah Dana', 'Rekonsiliasi Bank', 'Posisi Kas dan Bank', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', ...AKUNTANSI_5B, ...ASET_6B, 'Laporan', 'Lokasi', 'Profil Usaha', 'Pengguna', 'Peran dan Izin', 'Saklar Fitur', 'Aturan Persetujuan', 'Jejak Audit'],
   admin: ['Beranda', 'Perlu Disetujui', ...KASIR_3B, 'PIN Kasir', 'Setoran POS', 'Metode Bayar', 'Menu dan Harga', 'Promo', 'Member', ...STOK_4A, ...PRODUKSI_4B, ...BELI_4C, ...B2B_6A, 'Kas Masuk/Keluar', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', 'Akun dan Pemetaan', ...ASET_6B_ADMIN, 'Laporan', 'Lokasi', 'Profil Usaha', 'Jejak Audit'],
   kasir: ['Beranda', ...KASIR_3B, 'Menu dan Harga', 'Member'],
   // KONTRAK 11 butir 161: Superadmin sama dengan Owner. Finance melihat menu keuangan, akuntansi, aset, laporan, dan
   // Jejak Audit; Perlu Disetujui tampil karena Finance memegang Posting kas yang sudah disetujui.
-  finance: ['Beranda', 'Perlu Disetujui', 'Setoran POS', 'Metode Bayar', 'Faktur', 'Pembayaran', 'Terima Pembayaran', 'Kas Masuk/Keluar', 'Pindah Dana', 'Rekonsiliasi Bank', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', ...AKUNTANSI_5B, ...ASET_6B, 'Laporan', 'Jejak Audit'],
+  finance: ['Beranda', 'Perlu Disetujui', 'Setoran POS', 'Metode Bayar', 'Faktur', 'Pembayaran', 'Terima Pembayaran', 'Kas Masuk/Keluar', 'Pindah Dana', 'Rekonsiliasi Bank', 'Posisi Kas dan Bank', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', ...AKUNTANSI_5B, ...ASET_6B, 'Laporan', 'Jejak Audit'],
 }
 SIDEBAR_HARAP.superadmin = SIDEBAR_HARAP.owner
 const LEBAR = [

@@ -116,6 +116,10 @@ const BARIS_6A: [string, string, string, string, string, string][] = [['kas.piut
 // dari layar.
 const BARIS_KPT: [string, string, string, string, string, string][] = [['atur.persetujuan', 'Pengaturan', 'Aturan persetujuan', 'LU', '-', '-']]
 
+// Template kerja staf tahap 1 (KONTRAK 11 butir 164). Posisi Kas dan Bank membaca saldo semua kas dan rekening dari
+// jurnal, setara Buku Besar, jadi bawaannya sama dengan Buku Besar: Owner dan Finance Lihat, Admin dan Kasir tanpa akses.
+const BARIS_TPL: [string, string, string, string, string, string][] = [['kas.posisi', 'Keuangan', 'Posisi kas dan bank', 'L', '-', '-']]
+
 const bersih = (s: string) => (s === '-' ? '' : s)
 
 // Matriks bawaan Finance (KONTRAK 11 butir 161). Menu yang tidak disebut tanpa akses: layar kasir, master menu, stok,
@@ -138,6 +142,7 @@ const BAWAAN_FINANCE: Record<string, string> = {
   'akun.jurnal': 'LTUH',
   'akun.buku_besar': 'L',
   'akun.tutup_periode': 'L',
+  'kas.posisi': 'L',
   'aset.daftar': 'L',
   'aset.penyusutan': 'L',
   'anggaran.anggaran': 'L',
@@ -148,7 +153,7 @@ const BAWAAN_FINANCE: Record<string, string> = {
 }
 
 // Superadmin memegang matriks bawaan yang sama dengan Owner.
-export const MENU_IZIN: MenuIzin[] = [...BARIS, ...BARIS_3B, ...BARIS_6A, ...BARIS_KPT].map(([kode, grup, nama, owner, admin, kasir]) => ({
+export const MENU_IZIN: MenuIzin[] = [...BARIS, ...BARIS_3B, ...BARIS_6A, ...BARIS_KPT, ...BARIS_TPL].map(([kode, grup, nama, owner, admin, kasir]) => ({
   kode,
   grup,
   nama,
@@ -347,6 +352,8 @@ export const SIDEBAR_GRUP: GrupSidebar[] = [
       { href: '/kas', label: 'Kas Masuk/Keluar', menu: 'kas.transaksi', ikon: 'kas' },
       { href: '/pindah-dana', label: 'Pindah Dana', menu: 'kas.pindah', ikon: 'pindahdana' },
       { href: '/rekonsiliasi', label: 'Rekonsiliasi Bank', menu: 'kas.rekonsiliasi', ikon: 'rekonsiliasi' },
+      // Template kerja staf tahap 1 (KONTRAK 11 butir 164).
+      { href: '/posisi-kas', label: 'Posisi Kas dan Bank', menu: 'kas.posisi', ikon: 'posisikas' },
       ...SIDEBAR_REKENING,
       ...SIDEBAR_BELI.filter((i) => i.href === '/hutang'),
       SIDEBAR_PIUTANG,
