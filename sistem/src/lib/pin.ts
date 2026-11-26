@@ -187,6 +187,39 @@ export async function daftarPenyetujuVoid(db: Db, kecuali?: number) {
   return hasil
 }
 
+// Penerima serah terima shift (KONTRAK 11 butir 166): pengguna aktif berPIN yang perannya aktif dan memegang Tambah di
+// kasir.shift dan kasir.layar, selain pemilik shift yang diserahkan.
+async function berhakTerimaShift(db: DbAtauTx, roleId: number) {
+  const izin = await muatIzin(db, roleId)
+  return punyaIzin(izin, 'kasir.shift', 'T') && punyaIzin(izin, 'kasir.layar', 'T')
+}
+
+export async function daftarPenerimaShift(db: DbAtauTx, kecuali: number) {
+  const u = await db.appUser.findMany({ where: { active: true, pinHash: { not: null }, role: { active: true }, NOT: { id: kecuali } }, include: { role: true }, orderBy: { name: 'asc' }, take: 200 })
+  const peran = new Map<number, boolean>()
+  const hasil: { id: number; name: string }[] = []
+  for (const x of u) {
+    if (!peran.has(x.roleId)) peran.set(x.roleId, await berhakTerimaShift(db, x.roleId))
+    if (peran.get(x.roleId)) hasil.push({ id: x.id, name: x.name })
+  }
+  return hasil
+}
+
+// Memeriksa PIN penerima dengan rate limit yang sama dengan PIN lain. Dipanggil sebelum transaksi tutup shift, jadi
+// percobaan gagal tetap tercatat walau tutup shift dibatalkan.
+// sebelumPin: pemeriksaan lain (shift terbuka penerima) sesudah calon sah dan sebelum PIN dicocokkan.
+export async function periksaPenerimaShift(db: Db, m: MasukanPin, kecuali: number, sebelumPin?: () => Promise<void>) {
+  const calon = await db.appUser.findUnique({ where: { id: m.userId }, include: { role: true } })
+  if (!calon || calon.id === kecuali || !calon.active || !calon.role.active || !calon.pinHash || !(await berhakTerimaShift(db, calon.roleId))) {
+    throw new GalatAturan('Pilih kasir penerima dari daftar.', 'penerimaId')
+  }
+  await sebelumPin?.()
+  const hasil = await periksaPin(db, m, 'terima serah terima shift')
+  if (!hasil.ok) throw new GalatAturan(hasil.alasan === 'terkunci' ? PESAN_MASUK.terkunci : 'PIN kasir penerima salah.', 'pinPenerima')
+  await tandaiBerhasil(db, hasil.percobaan)
+  return { id: calon.id, name: calon.name, username: calon.username }
+}
+
 export async function periksaPenyetujuVoid(db: Db, m: MasukanPin) {
   const calon = await db.appUser.findUnique({ where: { id: m.userId }, include: { role: true } })
   if (!calon || !calon.active || !calon.role.active || !calon.pinHash || !(await berhakVoid(db, calon.roleId))) {

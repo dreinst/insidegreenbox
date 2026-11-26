@@ -11,6 +11,7 @@ import { catatAudit, type Konteks } from './audit'
 import type { Db, DbAtauTx, Tx } from './db'
 import { pastikanIzin, punyaIzin, type Pengguna } from './izin-inti'
 import { ALASAN_SELISIH_MIN, kasSeharusnya, PECAHAN, rupiah, totalPecahan } from './hitung-kasir'
+import { periksaPenerimaShift } from './pin'
 import { akhirHari, awalHari } from './waktu'
 
 type Aktor = Pick<Pengguna, 'id' | 'izin' | 'saklar' | 'peran'>
@@ -71,6 +72,11 @@ export const skemaTutup = z
       .refine((t) => t === '' || t.length >= ALASAN_SELISIH_MIN, `Alasan minimal ${ALASAN_SELISIH_MIN} huruf, atau kosongkan.`)
       .default(''),
     ...Object.fromEntries(PECAHAN.map((p) => [`pecahan_${p}`, jumlahLembar])),
+    // Serah terima ke kasir berikutnya (butir 166): penerima, PIN-nya, dan uang yang diserahkan (kosong = semua).
+    serah: z.preprocess((v) => v === 'on' || v === '1' || v === true, z.boolean()).default(false),
+    penerimaId: z.preprocess((v) => String(v ?? '').trim(), z.string()).default(''),
+    pinPenerima: z.preprocess((v) => String(v ?? ''), z.string()).default(''),
+    diserahkan: z.preprocess((v) => String(v ?? '').replace(/[^\d]/g, ''), z.string()).default(''),
   })
   .transform((d, ctx) => {
     const lembar: Record<number, number> = {}
@@ -88,7 +94,22 @@ export const skemaTutup = z
       ctx.addIssue({ code: 'custom', path: ['kasDihitung'], message: 'Nilai terlalu besar.' })
       return z.NEVER
     }
-    return { kas, lembar: dariPecahan ? lembar : null, catatan: d.catatan }
+    let serah: { penerimaId: number; pin: string; diserahkan: number } | null = null
+    if (d.serah) {
+      let ada = false
+      const salah = (path: string, message: string) => {
+        ctx.addIssue({ code: 'custom', path: [path], message })
+        ada = true
+      }
+      if (!/^[1-9]\d{0,9}$/.test(d.penerimaId)) salah('penerimaId', 'Pilih kasir penerima.')
+      if (!/^\d{4,6}$/.test(d.pinPenerima)) salah('pinPenerima', 'Isi PIN kasir penerima, 4 sampai 6 angka.')
+      const diserahkan = d.diserahkan === '' ? kas : Number(d.diserahkan)
+      // Membandingkan dengan kas dihitung kasir sendiri, jadi tidak membuka kas seharusnya.
+      if (diserahkan > kas) salah('diserahkan', 'Uang yang diserahkan tidak boleh lebih dari kas dihitung.')
+      if (ada) return z.NEVER
+      serah = { penerimaId: Number(d.penerimaId), pin: d.pinPenerima, diserahkan }
+    }
+    return { kas, lembar: dariPecahan ? lembar : null, catatan: d.catatan, serah }
   })
 
 export const skemaAlasan = z.object({
@@ -256,6 +277,17 @@ export async function angkaKasShift(db: DbAtauTx, shiftId: number) {
 export async function tutupShift(db: Db, k: Konteks, aktor: Aktor, shiftId: number, masukan: unknown) {
   pastikanIzin(aktor, 'kasir.shift', 'U')
   const d = skemaTutup.parse(masukan)
+  // Serah terima (butir 166): penerima dan PIN-nya diperiksa sebelum transaksi, supaya percobaan PIN salah tetap
+  // tercatat. Penolakan di sini tidak bergantung pada selisih, jadi hitung buta tetap utuh.
+  let penerima: { id: number; name: string; username: string } | null = null
+  if (d.serah) {
+    const awal = await db.shift.findUnique({ where: { id: shiftId }, select: { userId: true, status: true } })
+    if (!awal) throw new GalatAturan('Shift tidak ditemukan.')
+    pastikanPemilik(aktor, awal)
+    if (awal.status !== 'Buka') throw new GalatAturan('Shift ini sudah ditutup.')
+    const idPenerima = d.serah.penerimaId
+    penerima = await periksaPenerimaShift(db, { userId: idPenerima, pin: d.serah.pin, ip: k.ip, userAgent: k.userAgent }, awal.userId, () => pastikanBisaTerima(db, idPenerima))
+  }
   return db.$transaction(async (tx) => {
     const s = await kunciShift(tx, shiftId)
     if (!s) throw new GalatAturan('Shift tidak ditemukan.')
@@ -284,16 +316,54 @@ export async function tutupShift(db: Db, k: Konteks, aktor: Aktor, shiftId: numb
     })
     // tahap 5B: selisih kas dijurnal saat shift ditutup (RANCANGAN 6.1).
     const jurnal = await jurnalSelisihShift(tx, shiftId, aktor.id)
+    const serah = penerima && d.serah ? await serahkanShift(tx, k, { asal: s, kas: d.kas, diserahkan: d.serah.diserahkan, penerima, oleh: aktor.id }) : null
     await catatAudit(tx, k, {
       action: 'shift.tutup',
       docType: 'shift',
       docId: shiftId,
-      summary: `Menutup shift #${shiftId} ${s.user.name}: seharusnya ${rupiah(harus)}, dihitung ${rupiah(d.kas)}, selisih ${selisih < 0 ? '-' : selisih > 0 ? '+' : ''}${rupiah(Math.abs(selisih))}${selisih === 0 ? '' : d.catatan ? `, alasan: ${d.catatan}` : ', alasan belum diisi'}`,
+      summary: `Menutup shift #${shiftId} ${s.user.name}: seharusnya ${rupiah(harus)}, dihitung ${rupiah(d.kas)}, selisih ${selisih < 0 ? '-' : selisih > 0 ? '+' : ''}${rupiah(Math.abs(selisih))}${selisih === 0 ? '' : d.catatan ? `, alasan: ${d.catatan}` : ', alasan belum diisi'}${serah ? `, diserahkan ke ${penerima!.name} (shift #${serah.toShiftId})` : ''}`,
       before: { status: s.status },
-      after: { status: 'Tutup', expectedCash: harus, countedCash: d.kas, cashDiff: selisih, denominations: d.lembar, note: d.catatan, reasonMissing, ...a, jurnal: jurnal?.no ?? null },
+      after: { status: 'Tutup', expectedCash: harus, countedCash: d.kas, cashDiff: selisih, denominations: d.lembar, note: d.catatan, reasonMissing, ...a, jurnal: jurnal?.no ?? null, serahTerima: serah ? { id: serah.id, keShift: serah.toShiftId, penerima: penerima!.id, diserahkan: d.serah!.diserahkan } : null },
     })
     return baru
   })
+}
+
+// Penerima tidak boleh sedang punya shift terbuka atau shift berselisih tanpa alasan (aturan buka shift, butir 19 dan
+// 121). Diperiksa sebelum PIN supaya PIN tidak terpakai sia-sia, lalu diperiksa lagi di dalam transaksi.
+async function pastikanBisaTerima(db: DbAtauTx, userId: number) {
+  const u = await db.appUser.findUnique({ where: { id: userId }, select: { name: true } })
+  if (!u) return
+  if (await shiftTerbuka(db, userId)) throw new GalatAturan(`${u.name} masih punya shift terbuka. Tutup dulu shift itu, atau pilih kasir lain.`, 'penerimaId')
+  const tanpa = await shiftTanpaAlasan(db, userId)
+  if (tanpa) throw new GalatAturan(`${u.name} belum mengisi alasan selisih shift #${tanpa.id}, jadi belum bisa menerima shift.`, 'penerimaId')
+}
+
+// Membuka shift penerima di laci (lokasi) yang sama dengan modal = uang yang diserahkan, lalu mencatat serah terimanya
+// (butir 166). Dipanggil di transaksi tutup shift sesudah shift asal ditutup.
+async function serahkanShift(tx: Tx, k: Konteks, x: { asal: { id: number; locationId: number; userId: number; user: { name: string } }; kas: number; diserahkan: number; penerima: { id: number; name: string }; oleh: number }) {
+  await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${x.penerima.id} FOR UPDATE`
+  await pastikanBisaTerima(tx, x.penerima.id)
+  const ke = await tx.shift.create({ data: { userId: x.penerima.id, locationId: x.asal.locationId, openCash: BigInt(x.diserahkan) } })
+  const disisihkan = x.kas - x.diserahkan
+  const h = await tx.shiftHandover.create({
+    data: { fromShiftId: x.asal.id, toShiftId: ke.id, countedCash: BigInt(x.kas), handedCash: BigInt(x.diserahkan), keptCash: BigInt(disisihkan), giverId: x.oleh, receiverId: x.penerima.id },
+  })
+  await catatAudit(tx, k, {
+    action: 'shift.buka',
+    docType: 'shift',
+    docId: ke.id,
+    summary: `Membuka shift #${ke.id} ${x.penerima.name} lewat serah terima dari shift #${x.asal.id} dengan modal ${rupiah(x.diserahkan)}, dikonfirmasi PIN penerima`,
+    after: { openCash: ke.openCash, locationId: ke.locationId, status: ke.status, userId: x.penerima.id, dariShift: x.asal.id },
+  })
+  await catatAudit(tx, k, {
+    action: 'shift.serah_terima',
+    docType: 'shift_handover',
+    docId: h.id,
+    summary: `Serah terima shift #${x.asal.id} ${x.asal.user.name} ke ${x.penerima.name} (shift #${ke.id}): kas dihitung ${rupiah(x.kas)}, diserahkan ${rupiah(x.diserahkan)}, disisihkan untuk setoran ${rupiah(disisihkan)}`,
+    after: { fromShiftId: x.asal.id, toShiftId: ke.id, countedCash: x.kas, handedCash: x.diserahkan, keptCash: disisihkan, giverId: x.oleh, receiverId: x.penerima.id },
+  })
+  return h
 }
 
 // Alasan selisih diisi sesudah shift ditutup (tahap 6C): oleh kasir pemilik shift, atau oleh pemegang Lihat laporan
@@ -365,7 +435,15 @@ export async function daftarShift(db: Db, aktor: Aktor, s: SaringShift) {
 export async function ambilShift(db: Db, aktor: Aktor, id: number) {
   const s = await db.shift.findUnique({
     where: { id },
-    include: { user: { select: { id: true, name: true, username: true } }, approver: { select: { name: true } }, location: { select: { name: true } }, shiftCashMoves: { orderBy: { id: 'asc' } } },
+    include: {
+      user: { select: { id: true, name: true, username: true } },
+      approver: { select: { name: true } },
+      location: { select: { name: true } },
+      shiftCashMoves: { orderBy: { id: 'asc' } },
+      // Serah terima (butir 166): ke shift berikutnya dan dari shift sebelumnya.
+      handoverOut: { include: { toShift: { select: { id: true, userId: true, user: { select: { name: true } } } } } },
+      handoverIn: { include: { fromShift: { select: { id: true, userId: true, user: { select: { name: true } } } } } },
+    },
   })
   if (!s || (s.userId !== aktor.id && !lihatSemuaKasir(aktor))) return null
   return s

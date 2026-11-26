@@ -1465,9 +1465,30 @@ model Shift {
   shiftCashMoves     ShiftCashMove[]
   sales              Sale[]
   posSettlementLines PosSettlementLine[]
+  // Template kerja staf (KONTRAK 11 butir 166): serah terima ke shift berikutnya di laci yang sama.
+  handoverOut        ShiftHandover?      @relation("SerahDari")
+  handoverIn         ShiftHandover?      @relation("SerahKe")
 
   @@index([userId, openedAt])
   @@map("shift")
+}
+
+// Template kerja staf (KONTRAK 11 butir 166): padanan Form Serah Terima Shift Kasir. Shift asal ditutup dan shift penerima
+// dibuka dalam satu transaksi; modal shift penerima = uang yang diserahkan, sisanya disisihkan untuk setoran.
+model ShiftHandover {
+  id          Int      @id @default(autoincrement())
+  fromShiftId Int      @unique @map("from_shift_id")
+  fromShift   Shift    @relation("SerahDari", fields: [fromShiftId], references: [id], onDelete: Restrict)
+  toShiftId   Int      @unique @map("to_shift_id")
+  toShift     Shift    @relation("SerahKe", fields: [toShiftId], references: [id], onDelete: Restrict)
+  countedCash BigInt   @map("counted_cash")
+  handedCash  BigInt   @map("handed_cash")
+  keptCash    BigInt   @map("kept_cash")
+  giverId     Int      @map("giver_id")
+  receiverId  Int      @map("receiver_id")
+  confirmedAt DateTime @default(now()) @map("confirmed_at") @db.Timestamptz(6)
+
+  @@map("shift_handover")
 }
 
 model ShiftCashMove {

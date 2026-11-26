@@ -1,7 +1,7 @@
 'use client'
 import { useActionState, useState } from 'react'
 import { galatKolom, nilaiAwal, PesanHasil, TombolKirim } from '@/components/form'
-import { KolomAngka, KolomTeks } from '@/components/kasir-form'
+import { KolomAngka, KolomPin, KolomTeks } from '@/components/kasir-form'
 import { HASIL_AWAL, type HasilAksi } from '@/lib/aksi'
 import { PECAHAN, rupiah } from '@/lib/hitung-kasir'
 
@@ -117,14 +117,17 @@ function IsiKas({ hasil, kirim, pengguna, terbuka }: { hasil: HasilAksi; kirim: 
   )
 }
 
-export function FormTutup({ aksi }: { aksi: Aksi }) {
+export function FormTutup({ aksi, penerima = [] }: { aksi: Aksi; penerima?: { id: number; name: string }[] }) {
   const [hasil, kirim] = useActionState(aksi, HASIL_AWAL)
-  return <IsiTutup key={hasil.n} hasil={hasil} kirim={kirim} />
+  return <IsiTutup key={hasil.n} hasil={hasil} kirim={kirim} penerima={penerima} />
 }
 
-function IsiTutup({ hasil, kirim }: { hasil: HasilAksi; kirim: (fd: FormData) => void }) {
+function IsiTutup({ hasil, kirim, penerima }: { hasil: HasilAksi; kirim: (fd: FormData) => void; penerima: { id: number; name: string }[] }) {
   const awal = Object.fromEntries(PECAHAN.map((p) => [p, Number(nilaiAwal(hasil, `pecahan_${p}`, '').replace(/\D/g, '')) || 0]))
   const [lembar, setLembar] = useState<Record<number, number>>(awal)
+  // Serah terima ke kasir berikutnya (KONTRAK 11 butir 166).
+  const [serah, setSerah] = useState(nilaiAwal(hasil, 'serah', '') === 'on')
+  const galatPenerima = galatKolom(hasil, 'penerimaId')
   const total = PECAHAN.reduce((a, p) => a + p * (lembar[p] ?? 0), 0)
   const pakaiPecahan = total > 0
   return (
@@ -169,8 +172,40 @@ function IsiTutup({ hasil, kirim }: { hasil: HasilAksi; kirim: (fd: FormData) =>
           bantuan="Tulis bila kamu sudah tahu sebabnya, minimal 3 huruf. Selisih baru tampil sesudah shift ditutup."
         />
       </div>
+      {penerima.length ? (
+        <fieldset className="serah-terima jarak-atas">
+          <legend>Serah terima</legend>
+          <div className="kolom centang">
+            <label className="centang-baris">
+              <input type="checkbox" name="serah" checked={serah} onChange={(e) => setSerah(e.target.checked)} /> Kasir berikutnya langsung melanjutkan di laci ini
+            </label>
+          </div>
+          {serah ? (
+            <div className="kisi-form">
+              <div className={`kolom${galatPenerima ? ' salah' : ''}`}>
+                <label htmlFor="k-penerimaId">Kasir penerima</label>
+                <select id="k-penerimaId" name="penerimaId" defaultValue={nilaiAwal(hasil, 'penerimaId', '')} required aria-invalid={galatPenerima ? true : undefined} aria-describedby={galatPenerima ? 'g-penerimaId' : undefined}>
+                  <option value="">Pilih kasir</option>
+                  {penerima.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+                {galatPenerima ? (
+                  <small id="g-penerimaId" className="galat-kolom">
+                    {galatPenerima}
+                  </small>
+                ) : null}
+              </div>
+              <KolomAngka nama="diserahkan" label="Uang diserahkan ke laci (boleh kosong)" hasil={hasil} bantuan="Kosong berarti semua kas dihitung diserahkan dan menjadi modal awal shift penerima. Sisanya disisihkan untuk setoran." />
+              <KolomPin nama="pinPenerima" label="PIN kasir penerima" hasil={hasil} wajib bantuan="Diketik oleh kasir penerima sebagai tanda terima." />
+            </div>
+          ) : null}
+        </fieldset>
+      ) : null}
       <div className="tombol-baris">
-        <TombolKirim konfirmasi="Tutup shift sekarang? Sesudah ditutup tidak ada penjualan lagi di shift ini.">Tutup shift</TombolKirim>
+        <TombolKirim konfirmasi={serah ? 'Tutup shift dan serahkan laci ke kasir penerima sekarang?' : 'Tutup shift sekarang? Sesudah ditutup tidak ada penjualan lagi di shift ini.'}>{serah ? 'Tutup dan serahkan' : 'Tutup shift'}</TombolKirim>
       </div>
     </form>
   )

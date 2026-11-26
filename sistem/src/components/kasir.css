@@ -37,6 +37,9 @@
 .pilih-jenis legend { width: 100%; margin-bottom: 6px; padding: 0; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
 .pilih-jenis label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; cursor: pointer }
 .pilih-jenis input { width: 20px; height: 20px; margin: 0; accent-color: var(--green-lo) }
+/* Serah terima di formulir tutup shift (KONTRAK 11 butir 166). */
+.serah-terima { margin-left: 0; margin-right: 0; padding: 10px 14px 14px; border: 1px solid #D5D8CF; border-radius: 8px }
+.serah-terima legend { padding: 0 6px; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
 
 /* Hitung pecahan */
 .pecahan { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #D9DCD4 }

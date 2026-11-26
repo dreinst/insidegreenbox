@@ -7,7 +7,8 @@ import { db } from '@/lib/db'
 import { rupiah } from '@/lib/hitung-kasir'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
-import { ambilShift, daftarPengambilan, pilihanPengambil, rekapMetode } from '@/lib/shift'
+import { daftarPenerimaShift } from '@/lib/pin'
+import { ambilShift, daftarPengambilan, lihatSemuaKasir, pilihanPengambil, rekapMetode } from '@/lib/shift'
 import { formatWaktu } from '@/lib/waktu'
 import { alasanShiftAksi, kasLaciAksi, setujuiShiftAksi, tutupShiftAksi } from '../aksi'
 import { FormAlasan, FormKas, FormSetujui, FormTutup } from '../form'
@@ -32,10 +33,14 @@ export default async function RincianShift({ params, searchParams }: { params: P
   const bolehUbah = buka && punyaIzin(p.izin, 'kasir.shift', 'U')
   // Pengambilan uang laci yang harus kembali (KONTRAK 11 butir 165): di shift yang berjalan semua yang belum kembali di
   // laci lokasi ini (bisa dikembalikan di sini), di shift tertutup pengambilan shift itu beserta statusnya.
-  const [pengambilan, pengguna] = await Promise.all([
+  const [pengambilan, pengguna, penerima] = await Promise.all([
     daftarPengambilan(db, buka ? { locationId: s.locationId, terbuka: true } : { shiftId: id }),
     bolehUbah ? pilihanPengambil(db) : [],
+    // Kasir penerima serah terima (KONTRAK 11 butir 166): berPIN, boleh buka shift dan memakai layar kasir.
+    bolehUbah ? daftarPenerimaShift(db, s.userId) : [],
   ])
+  const serahKe = s.handoverOut
+  const serahDari = s.handoverIn
   const belumKembali = pengambilan.filter((m) => m.sisa > 0)
   const pilihanKembali = belumKembali.map((m) => ({ id: m.id, sisa: m.sisa, label: `#${m.id} ${m.takenByName || 'tanpa nama'}, sisa ${rupiah(m.sisa)} (shift #${m.shiftId})` }))
   const slip = (m: { kind: string; mustReturn: boolean; takenByName: string; returnOfId: number | null }) => m.mustReturn || m.returnOfId !== null || (m.kind === 'keluar' && m.takenByName !== '')
@@ -80,7 +85,15 @@ export default async function RincianShift({ params, searchParams }: { params: P
             <dt>Dibuka</dt>
             <dd>{formatWaktu(s.openedAt)}</dd>
             <dt>Modal awal</dt>
-            <dd>{rupiah(s.openCash)}</dd>
+            <dd>
+              {rupiah(s.openCash)}
+              {serahDari ? (
+                <>
+                  {' · '}diterima dari{' '}
+                  {serahDari.fromShift.userId === p.id || lihatSemuaKasir(p) ? <Link href={`/shift/${serahDari.fromShift.id}`}>shift #{serahDari.fromShift.id}</Link> : `shift #${serahDari.fromShift.id}`} {serahDari.fromShift.user.name}
+                </>
+              ) : null}
+            </dd>
             <dt>Transaksi selesai</dt>
             <dd>
               {jumlahJual}
@@ -176,6 +189,27 @@ export default async function RincianShift({ params, searchParams }: { params: P
           </section>
         ) : null}
 
+        {serahKe ? (
+          <section className="kartu" aria-labelledby="j-serah">
+            <h2 id="j-serah">Serah terima</h2>
+            <dl className="rincian angka">
+              <dt>Diserahkan ke</dt>
+              <dd>
+                {serahKe.toShift.userId === p.id || lihatSemuaKasir(p) ? <Link href={`/shift/${serahKe.toShift.id}`}>shift #{serahKe.toShift.id}</Link> : `shift #${serahKe.toShift.id}`} {serahKe.toShift.user.name}
+              </dd>
+              <dt>Dikonfirmasi</dt>
+              <dd>{formatWaktu(serahKe.confirmedAt)} dengan PIN penerima</dd>
+              <dt>Kas dihitung</dt>
+              <dd>{rupiah(serahKe.countedCash)}</dd>
+              <dt className="tebal">Diserahkan ke laci</dt>
+              <dd className="tebal">{rupiah(serahKe.handedCash)}</dd>
+              <dt>Disisihkan untuk setoran</dt>
+              <dd>{rupiah(serahKe.keptCash)}</dd>
+            </dl>
+            <p className="redup kecil">Uang yang diserahkan menjadi modal awal shift penerima.</p>
+          </section>
+        ) : null}
+
         {bolehSetuju ? (
           <section className="kartu" aria-labelledby="j-setuju">
             <h2 id="j-setuju">Setujui selisih</h2>
@@ -246,7 +280,7 @@ export default async function RincianShift({ params, searchParams }: { params: P
                 Masih ada {belumKembali.length} pengambilan uang laci senilai {rupiah(belumKembali.reduce((n, m) => n + m.sisa, 0))} yang belum kembali. Uang itu tidak ada di laci saat dihitung; catat pengembaliannya dulu bila uangnya sudah kembali.
               </p>
             ) : null}
-            <FormTutup aksi={tutupShiftAksi.bind(null, s.id)} />
+            <FormTutup aksi={tutupShiftAksi.bind(null, s.id)} penerima={penerima} />
           </section>
         </div>
       ) : null}
