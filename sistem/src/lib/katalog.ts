@@ -118,7 +118,12 @@ const BARIS_KPT: [string, string, string, string, string, string][] = [['atur.pe
 
 // Template kerja staf tahap 1 (KONTRAK 11 butir 164). Posisi Kas dan Bank membaca saldo semua kas dan rekening dari
 // jurnal, setara Buku Besar, jadi bawaannya sama dengan Buku Besar: Owner dan Finance Lihat, Admin dan Kasir tanpa akses.
-const BARIS_TPL: [string, string, string, string, string, string][] = [['kas.posisi', 'Keuangan', 'Posisi kas dan bank', 'L', '-', '-']]
+// Waste Menu (butir 167): Tambah mencatat dan langsung memposting, Posting dipakai untuk membatalkan. Kasir mencatat karena
+// staf bar dan kitchen masuk dengan PIN sebagai Kasir; Finance tanpa akses seperti menu stok lain.
+const BARIS_TPL: [string, string, string, string, string, string][] = [
+  ['kas.posisi', 'Keuangan', 'Posisi kas dan bank', 'L', '-', '-'],
+  ['stok.waste', 'Persediaan', 'Waste menu', 'LTP', 'LTP', 'LT'],
+]
 
 const bersih = (s: string) => (s === '-' ? '' : s)
 
@@ -325,6 +330,8 @@ export const SIDEBAR_GRUP: GrupSidebar[] = [
       { href: '/resep', label: 'Resep dan BOM', menu: 'stok.resep', ikon: 'resep' },
       { href: '/stok', label: 'Stok', menu: 'stok.saldo', ikon: 'stok' },
       { href: '/penyesuaian', label: 'Penyesuaian', menu: 'stok.penyesuaian', ikon: 'penyesuaian' },
+      // Template kerja staf tahap 1 (KONTRAK 11 butir 167).
+      { href: '/waste', label: 'Waste Menu', menu: 'stok.waste', ikon: 'waste' },
       { href: '/opname', label: 'Opname', menu: 'stok.opname', ikon: 'opname' },
       { href: '/pindah-stok', label: 'Pindah Stok', menu: 'stok.pindah', ikon: 'pindah' },
       { href: '/alasan-stok', label: 'Alasan', menu: 'stok.alasan', ikon: 'alasan' },

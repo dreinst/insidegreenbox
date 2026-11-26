@@ -37,6 +37,8 @@ const NAMA_DOK: Record<string, string> = {
   fixed_asset: 'Perolehan aset',
   asset_depreciation_run: 'Penyusutan aset',
   asset_disposal: 'Pelepasan aset',
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 167).
+  menu_waste: 'Waste menu',
 }
 export const namaSumber = (t: string) => NAMA_DOK[t] ?? t
 
@@ -292,6 +294,7 @@ const JALUR_SUMBER: Record<string, string> = {
   fixed_asset: '/aset',
   asset_depreciation_run: '/penyusutan',
   asset_disposal: '/pelepasan-aset',
+  menu_waste: '/waste',
 }
 
 export function tautanSumber(sourceType: string, sourceId: number | null, docNo = '') {

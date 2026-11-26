@@ -28,7 +28,7 @@ const AKUN = {
 // tahap 4B: sidebar berkelompok (Kasir, Menu, Persediaan, Produksi, Pengaturan). Metode Bayar pindah ke grup Kasir,
 // Resep dan BOM masuk Persediaan, empat menu produksi di grup Produksi, dan Lokasi di grup Pengaturan.
 const KASIR_3B = ['Layar Kasir', 'Shift', 'Transaksi']
-const STOK_4A = ['Produk dan Satuan', 'Resep dan BOM', 'Stok', 'Penyesuaian', 'Opname', 'Pindah Stok', 'Alasan']
+const STOK_4A = ['Produk dan Satuan', 'Resep dan BOM', 'Stok', 'Penyesuaian', 'Waste Menu', 'Opname', 'Pindah Stok', 'Alasan']
 const PRODUKSI_4B = ['Perintah Produksi', 'Pengeluaran Bahan', 'Hasil Produksi', 'Produksi Cepat']
 // tahap 4C: grup Pembelian sesudah Produksi, Hutang Pemasok di grup Keuangan.
 const BELI_4C = ['Pemasok', 'Permintaan', 'Pesanan', 'Penerimaan', 'Faktur', 'Retur', 'Pembelian Langsung', 'Pembayaran']
@@ -45,7 +45,8 @@ const SIDEBAR_HARAP = {
   // KONTRAK 11 butir 158: Menunggu Persetujuan sesudah Beranda untuk peran yang memegang Setujui di salah satu modul.
   owner: ['Beranda', 'Perlu Disetujui', ...KASIR_3B, 'PIN Kasir', 'Setoran POS', 'Metode Bayar', 'Menu dan Harga', 'Promo', 'Member', ...STOK_4A, ...PRODUKSI_4B, ...BELI_4C, ...B2B_6A, 'Kas Masuk/Keluar', 'Pindah Dana', 'Rekonsiliasi Bank', 'Posisi Kas dan Bank', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', ...AKUNTANSI_5B, ...ASET_6B, 'Laporan', 'Lokasi', 'Profil Usaha', 'Pengguna', 'Peran dan Izin', 'Saklar Fitur', 'Aturan Persetujuan', 'Jejak Audit'],
   admin: ['Beranda', 'Perlu Disetujui', ...KASIR_3B, 'PIN Kasir', 'Setoran POS', 'Metode Bayar', 'Menu dan Harga', 'Promo', 'Member', ...STOK_4A, ...PRODUKSI_4B, ...BELI_4C, ...B2B_6A, 'Kas Masuk/Keluar', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', 'Akun dan Pemetaan', ...ASET_6B_ADMIN, 'Laporan', 'Lokasi', 'Profil Usaha', 'Jejak Audit'],
-  kasir: ['Beranda', ...KASIR_3B, 'Menu dan Harga', 'Member'],
+  // KONTRAK 11 butir 167: Waste Menu di grup Persediaan (Kasir Lihat dan Tambah).
+  kasir: ['Beranda', ...KASIR_3B, 'Menu dan Harga', 'Member', 'Waste Menu'],
   // KONTRAK 11 butir 161: Superadmin sama dengan Owner. Finance melihat menu keuangan, akuntansi, aset, laporan, dan
   // Jejak Audit; Perlu Disetujui tampil karena Finance memegang Posting kas yang sudah disetujui.
   finance: ['Beranda', 'Perlu Disetujui', 'Setoran POS', 'Metode Bayar', 'Faktur', 'Pembayaran', 'Terima Pembayaran', 'Kas Masuk/Keluar', 'Pindah Dana', 'Rekonsiliasi Bank', 'Posisi Kas dan Bank', 'Rekening Bank', 'Hutang Pemasok', 'Piutang Pelanggan', ...AKUNTANSI_5B, ...ASET_6B, 'Laporan', 'Jejak Audit'],

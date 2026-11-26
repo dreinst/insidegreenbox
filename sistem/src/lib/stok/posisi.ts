@@ -12,6 +12,8 @@ export const TAUTAN_DOK: Record<string, { nama: string; jalur?: string }> = {
   stock_transfer: { nama: 'Pindah stok', jalur: '/pindah-stok' },
   // tahap 4B
   sale: { nama: 'Penjualan', jalur: '/transaksi' },
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 167).
+  menu_waste: { nama: 'Waste menu', jalur: '/waste' },
   material_issue: { nama: 'Pengeluaran bahan', jalur: '/pengeluaran-bahan' },
   production_result: { nama: 'Hasil produksi', jalur: '/hasil-produksi' },
   quick_production: { nama: 'Produksi cepat', jalur: '/produksi-cepat' },

@@ -405,6 +405,8 @@ model MenuItem {
   setsAsMain  MenuSet[]          @relation("PaketUtama")
   setsAsDrink MenuSet[]          @relation("PaketMinuman")
   promoGifts  Promo[]
+  // Template kerja staf (KONTRAK 11 butir 167).
+  menuWastes  MenuWaste[]
 
   @@map("menu_item")
 }
@@ -1030,6 +1032,7 @@ model Location {
   stockAdjustments     StockAdjustment[]
   stockOpnames         StockOpname[]
   materialIssues       MaterialIssue[]
+  menuWastes           MenuWaste[]
   productionResults    ProductionResult[]
   shifts               Shift[]
   salesOrders          SalesOrder[]
@@ -1468,9 +1471,43 @@ model Shift {
   // Template kerja staf (KONTRAK 11 butir 166): serah terima ke shift berikutnya di laci yang sama.
   handoverOut        ShiftHandover?      @relation("SerahDari")
   handoverIn         ShiftHandover?      @relation("SerahKe")
+  menuWastes         MenuWaste[]
 
   @@index([userId, openedAt])
   @@map("shift")
+}
+
+// Template kerja staf (KONTRAK 11 butir 167): waste menu, padanan tabel Menu Waste/Boros di Form Penjualan. Bahan resep
+// keluar lewat mesin stok (doc_type menu_waste) dan nilainya dijurnal ke beban waste. Langsung Diposting saat dicatat.
+model MenuWaste {
+  id                Int       @id @default(autoincrement())
+  no                String    @unique
+  date              DateTime  @db.Date
+  at                DateTime  @default(now()) @db.Timestamptz(6)
+  locationId        Int       @map("location_id")
+  location          Location  @relation(fields: [locationId], references: [id])
+  shiftId           Int?      @map("shift_id")
+  shift             Shift?    @relation(fields: [shiftId], references: [id])
+  menuItemId        Int       @map("menu_item_id")
+  menuItem          MenuItem  @relation(fields: [menuItemId], references: [id])
+  menuName          String    @map("menu_name")
+  qty               Decimal   @db.Decimal(18, 3)
+  reason            String
+  value             BigInt    @default(0)
+  noRecipe          Boolean   @default(false) @map("no_recipe")
+  status            DocStatus @default(Diposting)
+  createdBy         Int?      @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  postedBy          Int?      @map("posted_by")
+  postedAt          DateTime? @map("posted_at") @db.Timestamptz(6)
+  cancelledBy       Int?      @map("cancelled_by")
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason      String?   @map("cancel_reason")
+  reversalJournalId Int?      @map("reversal_journal_id")
+
+  @@index([date])
+  @@index([menuItemId])
+  @@map("menu_waste")
 }
 
 // Template kerja staf (KONTRAK 11 butir 166): padanan Form Serah Terima Shift Kasir. Shift asal ditutup dan shift penerima
