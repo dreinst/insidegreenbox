@@ -1,0 +1,281 @@
+{
+ "kolom_daftar": [
+  "#",
+  "Product Name",
+  "Product Code",
+  "Bom Name",
+  "Category",
+  "Sub Category",
+  "Category Type",
+  "Status",
+  ""
+ ],
+ "baris": [
+  {
+   "id": "11",
+   "daftar": [
+    "1",
+    "Biji Kopi Tiruan",
+    "",
+    "-",
+    "RAW MATERIAL",
+    "DRY",
+    "Inventory",
+    "Active",
+    " @@/product/11"
+   ],
+   "form": {
+    "MsProductForm[categoryID]": "RAW MATERIAL",
+    "MsProductForm[subCategoryID]": "DRY",
+    "MsProductForm[productName]": "Biji Kopi Tiruan",
+    "MsProductForm[flagPurchase]": "Yes",
+    "MsProductForm[flagActive]": "1"
+   },
+   "satuan": [
+    [
+     "GR",
+     "1",
+     "GR",
+     "0",
+     "",
+     "0",
+     "0",
+     "ya",
+     "tidak",
+     "ya",
+     "tidak",
+     "tidak",
+     ""
+    ],
+    [
+     "PACK@1000GR",
+     "1.000",
+     "GR",
+     "0",
+     "",
+     "0",
+     "0",
+     "tidak",
+     "ya",
+     "tidak",
+     "ya",
+     "ya",
+     ""
+    ],
+    [
+     "KARUNG@5000GR",
+     "5.000",
+     "GR",
+     "0",
+     "",
+     "0",
+     "0",
+     "tidak",
+     "tidak",
+     "tidak",
+     "tidak",
+     "tidak",
+     "Inactive"
+    ]
+   ]
+  },
+  {
+   "id": "12",
+   "daftar": [
+    "2",
+    "Susu Tiruan",
+    "",
+    "-",
+    "RAW MATERIAL",
+    "WET",
+    "Inventory",
+    "Active",
+    " @@/product/12"
+   ],
+   "form": {
+    "MsProductForm[categoryID]": "RAW MATERIAL",
+    "MsProductForm[subCategoryID]": "WET",
+    "MsProductForm[productName]": "Susu Tiruan",
+    "MsProductForm[flagPurchase]": "Yes",
+    "MsProductForm[flagActive]": "1"
+   },
+   "satuan": [
+    [
+     "ML",
+     "1",
+     "ML",
+     "0",
+     "",
+     "0",
+     "0",
+     "ya",
+     "tidak",
+     "ya",
+     "tidak",
+     "tidak",
+     ""
+    ],
+    [
+     "Botol@1 L",
+     "1.000",
+     "ML",
+     "0",
+     "",
+     "0",
+     "0",
+     "tidak",
+     "ya",
+     "tidak",
+     "ya",
+     "ya",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "13",
+   "daftar": [
+    "3",
+    "Gelas Tiruan",
+    "",
+    "-",
+    "RAW MATERIAL",
+    "DRY",
+    "Inventory",
+    "Active",
+    " @@/product/13"
+   ],
+   "form": {
+    "MsProductForm[categoryID]": "RAW MATERIAL",
+    "MsProductForm[subCategoryID]": "DRY",
+    "MsProductForm[productName]": "Gelas Tiruan",
+    "MsProductForm[flagPurchase]": "Yes",
+    "MsProductForm[flagActive]": "1"
+   },
+   "satuan": [
+    [
+     "Pcs",
+     "1",
+     "Pcs",
+     "0",
+     "",
+     "0",
+     "0",
+     "ya",
+     "ya",
+     "ya",
+     "ya",
+     "ya",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "14",
+   "daftar": [
+    "4",
+    "WIP Sirup Tiruan",
+    "",
+    "-",
+    "WIP",
+    "WIP",
+    "Inventory",
+    "Active",
+    " @@/product/14"
+   ],
+   "form": {
+    "MsProductForm[categoryID]": "WIP",
+    "MsProductForm[subCategoryID]": "WIP",
+    "MsProductForm[productName]": "WIP Sirup Tiruan",
+    "MsProductForm[flagPurchase]": "Yes",
+    "MsProductForm[flagActive]": "1"
+   },
+   "satuan": [
+    [
+     "GR",
+     "1",
+     "GR",
+     "0",
+     "",
+     "0",
+     "0",
+     "ya",
+     "tidak",
+     "ya",
+     "tidak",
+     "tidak",
+     ""
+    ],
+    [
+     "batch@500gr",
+     "500",
+     "GR",
+     "0",
+     "",
+     "0",
+     "0",
+     "tidak",
+     "ya",
+     "tidak",
+     "ya",
+     "ya",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "15",
+   "daftar": [
+    "5",
+    "Gula Tiruan",
+    "",
+    "-",
+    "RAW MATERIAL",
+    "DRY",
+    "Inventory",
+    "Not Active",
+    " @@/product/15"
+   ],
+   "form": {
+    "MsProductForm[categoryID]": "RAW MATERIAL",
+    "MsProductForm[subCategoryID]": "DRY",
+    "MsProductForm[productName]": "Gula Tiruan",
+    "MsProductForm[flagPurchase]": "Yes",
+    "MsProductForm[flagActive]": ""
+   },
+   "satuan": [
+    [
+     "GR",
+     "1",
+     "GR",
+     "0",
+     "",
+     "0",
+     "0",
+     "ya",
+     "ya",
+     "ya",
+     "ya",
+     "ya",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "16",
+   "daftar": [
+    "6",
+    "Produk Rusak Tiruan",
+    "",
+    "-",
+    "RAW MATERIAL",
+    "DRY",
+    "Inventory",
+    "Active",
+    " @@/product/16"
+   ],
+   "form": {},
+   "satuan": []
+  }
+ ]
+}
