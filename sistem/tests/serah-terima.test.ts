@@ -1,4 +1,4 @@
-// Serah terima shift (KONTRAK 11 butir 166): PIN penerima benar dan salah, modal shift baru dari uang diserahkan (penuh
+// Serah terima shift (KONTRAK 11 butir 168): PIN penerima benar dan salah, modal shift baru dari uang diserahkan (penuh
 // dan sebagian), lokasi laci sama, satu shift terbuka per kasir, shift tanpa alasan selisih, dan audit.
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'

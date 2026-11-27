@@ -287,7 +287,7 @@ const JALUR: Record<string, React.ReactNode> = {
       <path d="M6.5 9h2M6.5 13h2M15.5 9l1.2 1.2 2-2.4M15.5 14l1.2 1.2 2-2.4" />
     </>
   ),
-  // Template kerja staf tahap 1 (KONTRAK 11 butir 164 dan 167).
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 166 dan 169).
   posisikas: (
     <>
       <rect x="3" y="6" width="18" height="13" rx="2" />

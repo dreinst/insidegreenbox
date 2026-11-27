@@ -20,7 +20,7 @@ export const ALASAN_BAWAAN: { code: string | null; name: string; appliesTo: stri
   { code: null, name: 'Tumpah atau terbuang', appliesTo: 'semua' },
   { code: null, name: 'Selisih hitung', appliesTo: 'opname' },
   { code: null, name: 'Koreksi catatan', appliesTo: 'semua' },
-  // Template kerja staf tahap 1 (KONTRAK 11 butir 167): barang pecah (gelas, piring) dari tabel Barang Pecah/Rusak.
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 169): barang pecah (gelas, piring) dari tabel Barang Pecah/Rusak.
   { code: null, name: 'Pecah', appliesTo: 'sesuai' },
 ]
 

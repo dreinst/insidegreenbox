@@ -237,7 +237,7 @@ describe('migrasi 20261126100000_peran_superadmin_finance', () => {
     const s = await db.role.findUniqueOrThrow({ where: { code: 'superadmin' } })
     const f = await db.role.findUniqueOrThrow({ where: { code: 'finance' } })
     assert.equal(s.isSystem && f.isSystem && s.active && f.active, true)
-    // Kode menu yang ditambah sesudah migrasi ini (KONTRAK 11 butir 164 dan 167) diisi migrasinya sendiri.
+    // Kode menu yang ditambah sesudah migrasi ini (KONTRAK 11 butir 166 dan 169) diisi migrasinya sendiri.
     const lama = MENU_IZIN.filter((m) => !MENU_SESUDAH_161.includes(m.kode))
     assert.equal(await db.rolePermission.count(), sebelum + 2 * lama.length)
     const izinS = await muatIzin(db, s.id)

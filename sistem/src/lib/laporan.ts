@@ -68,7 +68,7 @@ const laba = (bersih: number, hpp: number) => ({ hpp, laba: bersih - hpp, persen
 export const KELOMPOK_REKAP = { hari: 'Per hari', kasir: 'Per kasir', shift: 'Per shift' } as const
 // tahap 5B: hpp dari sale.hpp (nilai bahan resep saat dijual), laba kotor = penjualan bersih - HPP (KONTRAK 11 butir 47).
 // total = uang diterima (total pas + pembulatan tunai, KONTRAK 11 butir 155).
-// perMetode (KONTRAK 11 butir 163): uang diterima per metode bayar (id metode ke rupiah), jumlahnya sama dengan total.
+// perMetode (KONTRAK 11 butir 165): uang diterima per metode bayar (id metode ke rupiah), jumlahnya sama dengan total.
 export type BarisRekap = { kunci: string; label: string; n: number; kotor: number; potongan: number; potonganPromo: number; bersih: number; service: number; pajak: number; pembulatan: number; total: number; nVoid: number; nilaiVoid: number; hpp: number; laba: number; persenLaba: number | null; perMetode: Record<number, number> }
 export type KolomMetode = { id: number; nama: string }
 
@@ -101,7 +101,7 @@ export async function rekapPenjualan(db: Db, s: SaringLaporan) {
     FROM sale s JOIN shift sh ON sh.id = s.shift_id JOIN app_user u ON u.id = sh.user_id
     WHERE ${syaratJual(r, s)}
     GROUP BY 1, 2 ORDER BY 1`
-  // Uang diterima per metode bayar, padanan baris QRIS, EDC, Transfer, dan Cash di GB Sales (KONTRAK 11 butir 163).
+  // Uang diterima per metode bayar, padanan baris QRIS, EDC, Transfer, dan Cash di GB Sales (KONTRAK 11 butir 165).
   // sale_payment.amount tunai sudah sesudah pembulatan, jadi jumlah semua metode sama dengan Total diterima.
   const bayar = await db.$queryRaw<{ kunci: string; metode: number; nilai: bigint }[]>`
     SELECT ${kunci} AS kunci, p.payment_method_id AS metode, COALESCE(SUM(p.amount), 0)::bigint AS nilai

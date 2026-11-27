@@ -29,7 +29,7 @@ export async function tutupShiftAksi(id: number, sebelum: HasilAksi, fd: FormDat
   return jalankanAksi(sebelum, fd, 'kasir.shift', 'U', async (p) => {
     await tutupShift(db, await konteksPermintaan(p), p, id, data(fd))
     revalidatePath('/shift')
-    // Serah terima (KONTRAK 11 butir 166) memakai pesan sendiri yang menyebut kasir penerima masuk dengan PIN.
+    // Serah terima (KONTRAK 11 butir 168) memakai pesan sendiri yang menyebut kasir penerima masuk dengan PIN.
     redirect(`/shift/${id}?pesan=${fd.get('serah') === 'on' ? 'shift-serah' : 'shift-tutup'}`)
   })
 }

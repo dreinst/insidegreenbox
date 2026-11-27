@@ -37,7 +37,7 @@ const NAMA_DOK: Record<string, string> = {
   fixed_asset: 'Perolehan aset',
   asset_depreciation_run: 'Penyusutan aset',
   asset_disposal: 'Pelepasan aset',
-  // Template kerja staf tahap 1 (KONTRAK 11 butir 167).
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 169).
   menu_waste: 'Waste menu',
 }
 export const namaSumber = (t: string) => NAMA_DOK[t] ?? t
@@ -225,7 +225,7 @@ export async function jurnalKasLaci(tx: Tx, moveId: number, oleh: number | null)
   const memo = `Kas ${masuk ? 'masuk' : 'keluar'} laci shift #${m.shiftId}: ${m.reason}`
   const nilai = masuk ? m.amount : -m.amount
   // Pengambilan yang harus kembali dan pengembaliannya memakai laci_pinjam (piutang), bukan beban atau asal kas masuk
-  // (KONTRAK 11 butir 165).
+  // (KONTRAK 11 butir 167).
   const lawan = m.mustReturn || m.returnOfId ? 'laci_pinjam' : masuk ? 'laci_masuk' : 'laci_keluar'
   return buatJurnal(tx, { docType: 'shift_cash_move', docId: m.id, docNo: `Shift #${m.shiftId}`, tanggal: tanggalJurnal(m.at), memo, oleh }, [
     dk('kas_laci', nilai, memo),

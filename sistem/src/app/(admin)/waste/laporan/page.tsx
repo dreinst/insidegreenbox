@@ -9,7 +9,7 @@ import { KELOMPOK_WASTE, laporanWaste, tabelWaste, type SaringWaste } from '@/li
 
 export const metadata: Metadata = { title: 'Laporan Waste Menu' }
 
-// Laporan waste per hari atau per menu (KONTRAK 11 butir 167). Waste yang dibatalkan tidak ikut.
+// Laporan waste per hari atau per menu (KONTRAK 11 butir 169). Waste yang dibatalkan tidak ikut.
 export default async function LaporanWaste({ searchParams }: { searchParams: Promise<SaringWaste> }) {
   const p = await wajibIzin('stok.waste', 'L')
   const s = await searchParams

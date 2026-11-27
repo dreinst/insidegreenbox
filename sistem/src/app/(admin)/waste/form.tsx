@@ -1,5 +1,5 @@
 'use client'
-// Formulir Waste Menu (KONTRAK 11 butir 167): menu, jumlah porsi, alasan dengan saran, dan lokasi bahan.
+// Formulir Waste Menu (KONTRAK 11 butir 169): menu, jumlah porsi, alasan dengan saran, dan lokasi bahan.
 import { useActionState } from 'react'
 import { galatKolom, nilaiAwal, PesanHasil, TombolKirim } from '@/components/form'
 import { KolomAngka, KolomTeks } from '@/components/kasir-form'

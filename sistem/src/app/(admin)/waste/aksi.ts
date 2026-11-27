@@ -1,5 +1,5 @@
 'use server'
-// Aksi server Waste Menu (KONTRAK 11 butir 167).
+// Aksi server Waste Menu (KONTRAK 11 butir 169).
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { HasilAksi } from '@/lib/aksi'

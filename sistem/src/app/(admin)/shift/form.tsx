@@ -22,7 +22,7 @@ export function FormBuka({ aksi }: { aksi: Aksi }) {
   )
 }
 
-// Pengambilan yang bisa dikembalikan di laci ini (KONTRAK 11 butir 165).
+// Pengambilan yang bisa dikembalikan di laci ini (KONTRAK 11 butir 167).
 export type PilihanKembali = { id: number; label: string; sisa: number }
 
 export function FormKas({ aksi, pengguna, terbuka }: { aksi: Aksi; pengguna: { id: number; name: string }[]; terbuka: PilihanKembali[] }) {
@@ -125,7 +125,7 @@ export function FormTutup({ aksi, penerima = [] }: { aksi: Aksi; penerima?: { id
 function IsiTutup({ hasil, kirim, penerima }: { hasil: HasilAksi; kirim: (fd: FormData) => void; penerima: { id: number; name: string }[] }) {
   const awal = Object.fromEntries(PECAHAN.map((p) => [p, Number(nilaiAwal(hasil, `pecahan_${p}`, '').replace(/\D/g, '')) || 0]))
   const [lembar, setLembar] = useState<Record<number, number>>(awal)
-  // Serah terima ke kasir berikutnya (KONTRAK 11 butir 166).
+  // Serah terima ke kasir berikutnya (KONTRAK 11 butir 168).
   const [serah, setSerah] = useState(nilaiAwal(hasil, 'serah', '') === 'on')
   const galatPenerima = galatKolom(hasil, 'penerimaId')
   const total = PECAHAN.reduce((a, p) => a + p * (lembar[p] ?? 0), 0)

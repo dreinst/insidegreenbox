@@ -1,4 +1,4 @@
-// Uji klik template kerja staf tahap 1 (KONTRAK 11 butir 163 sampai 167), di 1440 dan 390 px: Kasir masuk PIN, buka
+// Uji klik template kerja staf tahap 1 (KONTRAK 11 butir 165 sampai 169), di 1440 dan 390 px: Kasir masuk PIN, buka
 // shift, ambil uang laci yang harus kembali, kembalikan sebagian, cetak slip, catat waste menu (bahan berkurang, jurnal
 // beban waste), tutup shift dengan serah terima (PIN penerima salah lalu benar), Kasir penerima melihat modalnya dan
 // mengembalikan sisa pengambilan dari shift-nya; Owner membuka Rekap Penjualan per metode bayar dan Posisi Kas dan Bank

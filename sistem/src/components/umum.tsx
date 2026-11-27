@@ -14,7 +14,7 @@ const PESAN: Record<string, string> = {
   'shift-buka': 'Shift dibuka. Selamat bekerja.',
   'shift-kas': 'Kas laci tercatat.',
   'shift-tutup': 'Shift ditutup.',
-  // Template kerja staf tahap 1 (KONTRAK 11 butir 166 dan 167)
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 168 dan 169)
   'shift-serah': 'Shift ditutup dan laci diserahkan. Kasir penerima masuk dengan PIN-nya untuk melanjutkan di shift barunya.',
   'waste-catat': 'Waste menu tercatat. Bahan resep sudah dikurangi dari stok.',
   'waste-batal': 'Waste menu dibatalkan. Bahan kembali ke stok.',

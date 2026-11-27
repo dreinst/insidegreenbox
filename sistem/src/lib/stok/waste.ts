@@ -1,4 +1,4 @@
-// Waste menu (KONTRAK 11 butir 167), padanan tabel Menu Waste/Boros di Form Penjualan: menu yang dibuang atau rusak
+// Waste menu (KONTRAK 11 butir 169), padanan tabel Menu Waste/Boros di Form Penjualan: menu yang dibuang atau rusak
 // beserta jumlah porsi dan alasannya. Bahan resep keluar lewat mesin stok seperti penjualan (pemakaianJual), nilainya
 // dijurnal debit kunci beban_waste kredit Persediaan lokasi, dan dokumennya langsung Diposting. Pembatalan membalik
 // stok dan jurnal. Tanpa impor Next.

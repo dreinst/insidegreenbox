@@ -36,7 +36,7 @@ export const uang = (pesan: string, opsi: { boleh0?: boolean } = {}) =>
 
 export const skemaBuka = z.object({ modal: uang('Isi modal awal laci.', { boleh0: true }) })
 
-// Kas masuk dan keluar laci. Sejak butir 165 kas keluar boleh menyebut pengambilnya (u:<id pengguna> atau "lain" dengan
+// Kas masuk dan keluar laci. Sejak butir 167 kas keluar boleh menyebut pengambilnya (u:<id pengguna> atau "lain" dengan
 // nama bebas) dan penanda harus dikembalikan, dan kas masuk boleh merujuk pengambilan yang dikembalikan (kembaliDari).
 export const skemaKas = z
   .object({
@@ -72,7 +72,7 @@ export const skemaTutup = z
       .refine((t) => t === '' || t.length >= ALASAN_SELISIH_MIN, `Alasan minimal ${ALASAN_SELISIH_MIN} huruf, atau kosongkan.`)
       .default(''),
     ...Object.fromEntries(PECAHAN.map((p) => [`pecahan_${p}`, jumlahLembar])),
-    // Serah terima ke kasir berikutnya (butir 166): penerima, PIN-nya, dan uang yang diserahkan (kosong = semua).
+    // Serah terima ke kasir berikutnya (butir 168): penerima, PIN-nya, dan uang yang diserahkan (kosong = semua).
     serah: z.preprocess((v) => v === 'on' || v === '1' || v === true, z.boolean()).default(false),
     penerimaId: z.preprocess((v) => String(v ?? '').trim(), z.string()).default(''),
     pinPenerima: z.preprocess((v) => String(v ?? ''), z.string()).default(''),
@@ -175,7 +175,7 @@ export async function catatKasLaci(db: Db, k: Konteks, aktor: Aktor, shiftId: nu
     if (!s) throw new GalatAturan('Shift tidak ditemukan.')
     pastikanPemilik(aktor, s)
     if (s.status !== 'Buka') throw new GalatAturan('Shift sudah ditutup, kas laci tidak bisa dicatat lagi.')
-    // Pengambil (butir 165): pengguna aktif atau nama bebas; nama pengguna disalin supaya slip lama tidak berubah.
+    // Pengambil (butir 167): pengguna aktif atau nama bebas; nama pengguna disalin supaya slip lama tidak berubah.
     let takenBy: number | null = null
     let takenByName = ''
     if (d.diambilOleh.startsWith('u:')) {
@@ -202,7 +202,7 @@ export async function catatKasLaci(db: Db, k: Konteks, aktor: Aktor, shiftId: nu
       data: { shiftId, kind: d.jenis, amount: BigInt(d.jumlah), reason: alasan, createdBy: aktor.id, takenBy, takenByName, mustReturn: d.jenis === 'keluar' && d.harusKembali, returnOfId: asal?.id ?? null },
     })
     // tahap 5B: kas laci di luar penjualan dijurnal ke lawan dari pemetaan laci_masuk atau laci_keluar; pengambilan yang
-    // harus kembali dan pengembaliannya ke laci_pinjam (butir 165).
+    // harus kembali dan pengembaliannya ke laci_pinjam (butir 167).
     const jurnal = await jurnalKasLaci(tx, m.id, aktor.id)
     if (asal) {
       await catatAudit(tx, k, {
@@ -226,7 +226,7 @@ export async function catatKasLaci(db: Db, k: Konteks, aktor: Aktor, shiftId: nu
   })
 }
 
-// Pengambilan uang laci yang harus kembali (butir 165), beserta jumlah yang sudah kembali. Saringan lokasi (untuk
+// Pengambilan uang laci yang harus kembali (butir 167), beserta jumlah yang sudah kembali. Saringan lokasi (untuk
 // pilihan pengembalian dan peringatan di shift yang berjalan) atau shift (pengambilan di shift itu); terbuka = sisa > 0.
 export type Pengambilan = { id: number; shiftId: number; at: Date; amount: number; reason: string; takenByName: string; kembali: number; sisa: number }
 export async function daftarPengambilan(db: DbAtauTx, s: { locationId?: number; shiftId?: number; terbuka?: boolean }) {
@@ -241,7 +241,7 @@ export async function daftarPengambilan(db: DbAtauTx, s: { locationId?: number; 
   return baris.map((m): Pengambilan => ({ id: m.id, shiftId: m.shift_id, at: m.at, amount: Number(m.amount), reason: m.reason, takenByName: m.taken_by_name, kembali: Number(m.kembali), sisa: Number(m.amount) - Number(m.kembali) }))
 }
 
-// Isi slip cetak pengambilan atau pengembalian uang laci (butir 165). Hanya untuk yang boleh melihat shift-nya.
+// Isi slip cetak pengambilan atau pengembalian uang laci (butir 167). Hanya untuk yang boleh melihat shift-nya.
 export async function ambilSlipLaci(db: DbAtauTx, aktor: Aktor, id: number) {
   const m = await db.shiftCashMove.findUnique({
     where: { id },
@@ -277,7 +277,7 @@ export async function angkaKasShift(db: DbAtauTx, shiftId: number) {
 export async function tutupShift(db: Db, k: Konteks, aktor: Aktor, shiftId: number, masukan: unknown) {
   pastikanIzin(aktor, 'kasir.shift', 'U')
   const d = skemaTutup.parse(masukan)
-  // Serah terima (butir 166): penerima dan PIN-nya diperiksa sebelum transaksi, supaya percobaan PIN salah tetap
+  // Serah terima (butir 168): penerima dan PIN-nya diperiksa sebelum transaksi, supaya percobaan PIN salah tetap
   // tercatat. Penolakan di sini tidak bergantung pada selisih, jadi hitung buta tetap utuh.
   let penerima: { id: number; name: string; username: string } | null = null
   if (d.serah) {
@@ -340,7 +340,7 @@ async function pastikanBisaTerima(db: DbAtauTx, userId: number) {
 }
 
 // Membuka shift penerima di laci (lokasi) yang sama dengan modal = uang yang diserahkan, lalu mencatat serah terimanya
-// (butir 166). Dipanggil di transaksi tutup shift sesudah shift asal ditutup.
+// (butir 168). Dipanggil di transaksi tutup shift sesudah shift asal ditutup.
 async function serahkanShift(tx: Tx, k: Konteks, x: { asal: { id: number; locationId: number; userId: number; user: { name: string } }; kas: number; diserahkan: number; penerima: { id: number; name: string }; oleh: number }) {
   await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${x.penerima.id} FOR UPDATE`
   await pastikanBisaTerima(tx, x.penerima.id)
@@ -440,7 +440,7 @@ export async function ambilShift(db: Db, aktor: Aktor, id: number) {
       approver: { select: { name: true } },
       location: { select: { name: true } },
       shiftCashMoves: { orderBy: { id: 'asc' } },
-      // Serah terima (butir 166): ke shift berikutnya dan dari shift sebelumnya.
+      // Serah terima (butir 168): ke shift berikutnya dan dari shift sebelumnya.
       handoverOut: { include: { toShift: { select: { id: true, userId: true, user: { select: { name: true } } } } } },
       handoverIn: { include: { fromShift: { select: { id: true, userId: true, user: { select: { name: true } } } } } },
     },

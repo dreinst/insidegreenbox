@@ -15,7 +15,7 @@ import '@/components/kasir.css'
 
 export const metadata: Metadata = { title: 'Waste Menu' }
 
-// Waste Menu (KONTRAK 11 butir 167), padanan tabel Menu Waste/Boros di Form Penjualan.
+// Waste Menu (KONTRAK 11 butir 169), padanan tabel Menu Waste/Boros di Form Penjualan.
 export default async function HalamanWaste({ searchParams }: { searchParams: Promise<SaringWaste & { pesan?: string }> }) {
   const p = await wajibIzin('stok.waste', 'L')
   const s = await searchParams

@@ -1,4 +1,4 @@
-// Pengambilan dan pengembalian uang laci (KONTRAK 11 butir 165): isian pengambil, penanda harus kembali, pengembalian
+// Pengambilan dan pengembalian uang laci (KONTRAK 11 butir 167): isian pengambil, penanda harus kembali, pengembalian
 // sebagian dan lintas shift, kas seharusnya, jurnal ke Piutang Pengambilan Laci, audit, dan slip.
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'

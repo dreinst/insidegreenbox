@@ -1,4 +1,4 @@
-// Waste menu (KONTRAK 11 butir 167): bahan resep berkurang lewat mesin stok, nilai dijurnal ke beban waste, menu tanpa
+// Waste menu (KONTRAK 11 butir 169): bahan resep berkurang lewat mesin stok, nilai dijurnal ke beban waste, menu tanpa
 // resep, stok minus mengikuti saklar, izin per peran, pembatalan membalik stok dan jurnal, laporan per hari dan per menu,
 // alasan bawaan Pecah, dan migrasi izin.
 import assert from 'node:assert/strict'

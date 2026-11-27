@@ -29,7 +29,7 @@ const GRUP_HARAP = {
   // Grup sesudah gabungan tahap 4C, 5B, dan 6A.
   owner: ['Kasir', 'Menu', 'Persediaan', 'Produksi', 'Pembelian', 'Penjualan B2B', 'Keuangan', 'Akuntansi', 'Aset dan Anggaran', 'Laporan', 'Pengaturan'],
   admin: ['Kasir', 'Menu', 'Persediaan', 'Produksi', 'Pembelian', 'Penjualan B2B', 'Keuangan', 'Akuntansi', 'Aset dan Anggaran', 'Laporan', 'Pengaturan'],
-  // KONTRAK 11 butir 167: Kasir memegang Waste Menu di grup Persediaan.
+  // KONTRAK 11 butir 169: Kasir memegang Waste Menu di grup Persediaan.
   kasir: ['Kasir', 'Menu', 'Persediaan'],
 }
 const tanda = Date.now().toString(36).slice(-4).toUpperCase()

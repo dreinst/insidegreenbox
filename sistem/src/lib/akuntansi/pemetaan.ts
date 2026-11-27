@@ -47,7 +47,7 @@ export const KUNCI_UMUM: KunciUmum[] = [
   { kunci: 'beban_beli', nama: 'Beban pembelian non stok', jenis: ['Beban', 'HPP'], keterangan: 'Baris jasa faktur pembelian dan baris hanya biaya pembelian langsung.' },
   { kunci: 'laci_masuk', nama: 'Asal kas masuk laci', jenis: ['Aset', 'Kewajiban', 'Ekuitas', 'Pendapatan'], keterangan: 'Lawan kas masuk laci di luar penjualan (misalnya uang receh dari kas besar).' },
   { kunci: 'laci_keluar', nama: 'Tujuan kas keluar laci', jenis: ['Beban', 'Aset', 'HPP'], keterangan: 'Lawan kas keluar laci (misalnya beli es atau belanja kecil).' },
-  // Template kerja staf tahap 1 (KONTRAK 11 butir 165 dan 167).
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 167 dan 169).
   { kunci: 'beban_waste', nama: 'Beban waste menu', jenis: ['Beban', 'HPP'], keterangan: 'Nilai bahan resep menu yang dibuang atau rusak (waste menu).' },
   { kunci: 'laci_pinjam', nama: 'Pengambilan laci yang harus kembali', jenis: ['Aset'], keterangan: 'Uang laci yang diambil dan harus dikembalikan; dikredit lagi saat uangnya kembali ke laci.' },
   // tahap 6B: penjualan B2B, aset tetap, dan pelepasan aset.

@@ -116,9 +116,9 @@ const BARIS_6A: [string, string, string, string, string, string][] = [['kas.piut
 // dari layar.
 const BARIS_KPT: [string, string, string, string, string, string][] = [['atur.persetujuan', 'Pengaturan', 'Aturan persetujuan', 'LU', '-', '-']]
 
-// Template kerja staf tahap 1 (KONTRAK 11 butir 164). Posisi Kas dan Bank membaca saldo semua kas dan rekening dari
+// Template kerja staf tahap 1 (KONTRAK 11 butir 166). Posisi Kas dan Bank membaca saldo semua kas dan rekening dari
 // jurnal, setara Buku Besar, jadi bawaannya sama dengan Buku Besar: Owner dan Finance Lihat, Admin dan Kasir tanpa akses.
-// Waste Menu (butir 167): Tambah mencatat dan langsung memposting, Posting dipakai untuk membatalkan. Kasir mencatat karena
+// Waste Menu (butir 169): Tambah mencatat dan langsung memposting, Posting dipakai untuk membatalkan. Kasir mencatat karena
 // staf bar dan kitchen masuk dengan PIN sebagai Kasir; Finance tanpa akses seperti menu stok lain.
 const BARIS_TPL: [string, string, string, string, string, string][] = [
   ['kas.posisi', 'Keuangan', 'Posisi kas dan bank', 'L', '-', '-'],
@@ -330,7 +330,7 @@ export const SIDEBAR_GRUP: GrupSidebar[] = [
       { href: '/resep', label: 'Resep dan BOM', menu: 'stok.resep', ikon: 'resep' },
       { href: '/stok', label: 'Stok', menu: 'stok.saldo', ikon: 'stok' },
       { href: '/penyesuaian', label: 'Penyesuaian', menu: 'stok.penyesuaian', ikon: 'penyesuaian' },
-      // Template kerja staf tahap 1 (KONTRAK 11 butir 167).
+      // Template kerja staf tahap 1 (KONTRAK 11 butir 169).
       { href: '/waste', label: 'Waste Menu', menu: 'stok.waste', ikon: 'waste' },
       { href: '/opname', label: 'Opname', menu: 'stok.opname', ikon: 'opname' },
       { href: '/pindah-stok', label: 'Pindah Stok', menu: 'stok.pindah', ikon: 'pindah' },
@@ -359,7 +359,7 @@ export const SIDEBAR_GRUP: GrupSidebar[] = [
       { href: '/kas', label: 'Kas Masuk/Keluar', menu: 'kas.transaksi', ikon: 'kas' },
       { href: '/pindah-dana', label: 'Pindah Dana', menu: 'kas.pindah', ikon: 'pindahdana' },
       { href: '/rekonsiliasi', label: 'Rekonsiliasi Bank', menu: 'kas.rekonsiliasi', ikon: 'rekonsiliasi' },
-      // Template kerja staf tahap 1 (KONTRAK 11 butir 164).
+      // Template kerja staf tahap 1 (KONTRAK 11 butir 166).
       { href: '/posisi-kas', label: 'Posisi Kas dan Bank', menu: 'kas.posisi', ikon: 'posisikas' },
       ...SIDEBAR_REKENING,
       ...SIDEBAR_BELI.filter((i) => i.href === '/hutang'),

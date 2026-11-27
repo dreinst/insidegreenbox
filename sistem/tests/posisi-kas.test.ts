@@ -1,4 +1,4 @@
-// Posisi Kas dan Bank harian (KONTRAK 11 butir 164): saldo per dana sama dengan Buku Besar, saldo berjalan antarhari
+// Posisi Kas dan Bank harian (KONTRAK 11 butir 166): saldo per dana sama dengan Buku Besar, saldo berjalan antarhari
 // menyambung, rekening dipecah, jurnal draf diabaikan, dan CSV.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

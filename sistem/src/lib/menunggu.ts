@@ -40,7 +40,7 @@ export const TANPA_AJUKAN: Record<string, string> = {
   bank_reconcile: 'Rekonsiliasi diposting langsung oleh pemegang Posting tanpa diajukan.',
   asset_disposal: 'Pelepasan aset diposting langsung oleh pemegang Posting aset.penyusutan.',
   asset_depreciation_run: 'Penyusutan bulanan dihitung dan diposting dalam satu langkah.',
-  // Template kerja staf tahap 1 (KONTRAK 11 butir 167).
+  // Template kerja staf tahap 1 (KONTRAK 11 butir 169).
   menu_waste: 'Waste menu langsung berlaku (Diposting) saat dicatat, tanpa draf dan tanpa diajukan.',
 }
 

@@ -11,7 +11,7 @@ import '@/components/kasir.css'
 
 export const metadata: Metadata = { title: 'Slip uang laci' }
 
-// Slip cetak pengambilan atau pengembalian uang laci (KONTRAK 11 butir 165), padanan Form Pengambilan Uang Kas.
+// Slip cetak pengambilan atau pengembalian uang laci (KONTRAK 11 butir 167), padanan Form Pengambilan Uang Kas.
 // Di luar kerangka admin seperti struk, supaya yang tercetak hanya slipnya beserta kotak tanda tangan.
 export default async function SlipLaci({ params }: { params: Promise<{ id: string }> }) {
   const p = await wajibIzin('kasir.shift', 'L')

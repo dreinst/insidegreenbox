@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Posisi Kas dan Bank' }
 
 type Saring = { dari?: string; sampai?: string }
 
-// Posisi Kas dan Bank harian (KONTRAK 11 butir 164), padanan saldo awal dan Sisa per dana di sheet PENGELUARAN.
+// Posisi Kas dan Bank harian (KONTRAK 11 butir 166), padanan saldo awal dan Sisa per dana di sheet PENGELUARAN.
 export default async function PosisiKas({ searchParams }: { searchParams: Promise<Saring> }) {
   const p = await wajibIzin('kas.posisi', 'L')
   const s = await searchParams

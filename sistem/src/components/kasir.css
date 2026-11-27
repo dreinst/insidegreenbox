@@ -37,7 +37,7 @@
 .pilih-jenis legend { width: 100%; margin-bottom: 6px; padding: 0; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
 .pilih-jenis label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; cursor: pointer }
 .pilih-jenis input { width: 20px; height: 20px; margin: 0; accent-color: var(--green-lo) }
-/* Serah terima di formulir tutup shift (KONTRAK 11 butir 166). */
+/* Serah terima di formulir tutup shift (KONTRAK 11 butir 168). */
 .serah-terima { margin-left: 0; margin-right: 0; padding: 10px 14px 14px; border: 1px solid #D5D8CF; border-radius: 8px }
 .serah-terima legend { padding: 0 6px; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
 
@@ -126,6 +126,8 @@
 .lk-hapus { width: 40px; height: 40px; border: 0; border-radius: 10px; font: inherit; font-size: 22px; color: var(--red); background: var(--red-tint); cursor: pointer }
 .lk-cepat { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
 .lk-kembali { margin: 6px 0 0; font-size: 17px; font-variant-numeric: tabular-nums }
+/* Pembayaran kurang atau lebih dari total: ditebalkan dan berwarna galat supaya tidak terlewat. */
+.lk-selisih { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums }
 .lk-tombol-bayar { min-height: 52px; font-size: 16px }
 .lk-keranjang .tombol-baris { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 12px }
 .lk-keranjang .tombol-baris .tautan-tombol { align-self: center }
@@ -172,7 +174,7 @@
 .struk-dl dd.uang { white-space: nowrap; flex: none }
 .struk-total { margin-top: 4px; font-weight: 800; font-size: 15px }
 .struk-total dt { color: inherit }
-/* Slip uang laci (KONTRAK 11 butir 165): jumlah di satu baris dan dua kotak tanda tangan. */
+/* Slip uang laci (KONTRAK 11 butir 167): jumlah di satu baris dan dua kotak tanda tangan. */
 .slip-laci .struk-total { display: flex; justify-content: space-between; gap: 10px }
 .slip-ttd { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px }
 .slip-ttd > div { min-height: 84px; border: 1px solid #9EA29A; border-radius: 4px; padding: 6px; display: flex; align-items: flex-end; justify-content: center; color: #4A4D47; font-size: 12px }

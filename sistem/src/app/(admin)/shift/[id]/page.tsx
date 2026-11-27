@@ -31,12 +31,12 @@ export default async function RincianShift({ params, searchParams }: { params: P
     s.closedBy ? db.appUser.findUnique({ where: { id: s.closedBy }, select: { name: true } }) : null,
   ])
   const bolehUbah = buka && punyaIzin(p.izin, 'kasir.shift', 'U')
-  // Pengambilan uang laci yang harus kembali (KONTRAK 11 butir 165): di shift yang berjalan semua yang belum kembali di
+  // Pengambilan uang laci yang harus kembali (KONTRAK 11 butir 167): di shift yang berjalan semua yang belum kembali di
   // laci lokasi ini (bisa dikembalikan di sini), di shift tertutup pengambilan shift itu beserta statusnya.
   const [pengambilan, pengguna, penerima] = await Promise.all([
     daftarPengambilan(db, buka ? { locationId: s.locationId, terbuka: true } : { shiftId: id }),
     bolehUbah ? pilihanPengambil(db) : [],
-    // Kasir penerima serah terima (KONTRAK 11 butir 166): berPIN, boleh buka shift dan memakai layar kasir.
+    // Kasir penerima serah terima (KONTRAK 11 butir 168): berPIN, boleh buka shift dan memakai layar kasir.
     bolehUbah ? daftarPenerimaShift(db, s.userId) : [],
   ])
   const serahKe = s.handoverOut

@@ -1,4 +1,4 @@
-// Posisi Kas dan Bank harian (KONTRAK 11 butir 164): saldo awal, masuk, keluar, dan saldo akhir per dana untuk tiap hari
+// Posisi Kas dan Bank harian (KONTRAK 11 butir 166): saldo awal, masuk, keluar, dan saldo akhir per dana untuk tiap hari
 // di rentang, dibaca dari journal_line jurnal yang sudah berlaku. Padanan baris saldo awal dan Sisa per seksi di sheet
 // PENGELUARAN dan saldo berjalan di Buku Kas dan Bank. Tanpa impor Next.
 //

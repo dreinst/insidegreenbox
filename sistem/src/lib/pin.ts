@@ -187,7 +187,7 @@ export async function daftarPenyetujuVoid(db: Db, kecuali?: number) {
   return hasil
 }
 
-// Penerima serah terima shift (KONTRAK 11 butir 166): pengguna aktif berPIN yang perannya aktif dan memegang Tambah di
+// Penerima serah terima shift (KONTRAK 11 butir 168): pengguna aktif berPIN yang perannya aktif dan memegang Tambah di
 // kasir.shift dan kasir.layar, selain pemilik shift yang diserahkan.
 async function berhakTerimaShift(db: DbAtauTx, roleId: number) {
   const izin = await muatIzin(db, roleId)
