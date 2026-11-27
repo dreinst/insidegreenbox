@@ -192,7 +192,7 @@ export default async function RincianShift({ params, searchParams }: { params: P
         {serahKe ? (
           <section className="kartu" aria-labelledby="j-serah">
             <h2 id="j-serah">Serah terima</h2>
-            <dl className="rincian angka">
+            <dl className="rincian">
               <dt>Diserahkan ke</dt>
               <dd>
                 {serahKe.toShift.userId === p.id || lihatSemuaKasir(p) ? <Link href={`/shift/${serahKe.toShift.id}`}>shift #{serahKe.toShift.id}</Link> : `shift #${serahKe.toShift.id}`} {serahKe.toShift.user.name}

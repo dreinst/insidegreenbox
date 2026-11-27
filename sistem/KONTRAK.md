@@ -58,6 +58,8 @@ sistem/
         aset/ (kategori/), penyusutan/, pelepasan-aset/, anggaran/, realisasi-anggaran/ (unduh/ untuk CSV)
                         tahap 6B: aset tetap, penyusutan bulanan, pelepasan, anggaran, realisasi lawan anggaran
         _aset/          tahap 6B: aksi server aset dan anggaran (folder privat)
+        posisi-kas/ (unduh/), waste/ (laporan/, unduh/, [id])   template kerja staf tahap 1 (bagian 11 butir 164 dan 167)
+      slip-laci/[id]    slip cetak uang laci di luar kerangka admin, seperti struk/ (bagian 11 butir 165)
     lib/
       db.ts             klien Prisma dengan pool kecil
       sesi.ts           baca sesi dari cookie dan database (server-only)
@@ -80,6 +82,7 @@ sistem/
       setoran.ts, rekening.ts, bukti.ts  setoran POS, rekening bank, dan berkas bukti setor (tahap 5A)
       mdr.ts            tarif MDR bertanggal dan MDR per transaksi untuk setoran dan laporan (tahap 6C)
       kas.ts            tahap 5C: kas masuk, kas keluar, pindah dana
+      posisi-kas.ts     posisi kas dan bank harian dari jurnal (bagian 11 butir 164); stok/waste.ts untuk waste menu (butir 167)
       rekonsiliasi.ts, mutasi-csv.ts   tahap 5C: rekonsiliasi bank dan pengurai CSV mutasi
       laporan.ts        kueri laporan penjualan dan POS (tahap 5A)
       laporan-kolom.ts  kolom tiap laporan, dipakai bersama tabel halaman dan CSV
@@ -619,7 +622,7 @@ Template kerja staf, tahap 1 (analisis `~/ndru/greenbox-aset/template-gb/ANALISI
     - Sumber: `journal_line` dari jurnal yang sudah berlaku (`posted_at` terisi), sama dengan Buku Besar, jadi jurnal memorial Draft tidak ikut. Saldo = debit dikurangi kredit (saldo normal aset).
     - Dana: setiap akun yang bisa diposting dan berbendera kas atau bank (`account.is_cash_bank`; bawaannya Kas Laci 1-1100, Kas Besar 1-1200, Bank Usaha 1-1310). Bila baris jurnalnya membawa `bank_account_id`, akun itu dipecah per rekening (nama dana = nama rekening); akun aktif tanpa mutasi tetap tampil 0. Petty Cash, Modal Kas, atau sub-dompet lain cukup dibuat sebagai akun berbendera kas atau bank (lalu dipetakan bila perlu) dan langsung tampil tanpa perubahan kode. Dompet kas tambahan itu sendiri menunggu keputusan pemilik (ANALISIS 4 butir 7 dan 8).
     - Rentang `dari` dan `sampai` (bawaan hari ini WIB, paling panjang 31 hari). Halaman menampilkan kartu jumlah semua dana, tabel ringkas per dana (saldo awal hari pertama, jumlah masuk dan keluar, saldo akhir hari terakhir, baris Jumlah), dan untuk rentang lebih dari sehari tabel per hari (satu baris per tanggal per dana; saldo akhir sehari sama dengan saldo awal hari berikutnya). Nama dana menaut ke Buku Besar akunnya bagi pemegang Lihat `akun.buku_besar`.
-    - Kas Laci tidak memuat modal awal laci (butir 77), dan keterangan halaman menyebutnya.
+    - Kas Laci tidak memuat modal awal laci (butir 77), dan keterangan halaman menyebutnya. Akibatnya saldo Kas Laci bisa minus bila kas keluar laci (dibayar dari modal) melebihi penjualan tunai yang belum disetor; angka itu tetap sama dengan Buku Besar.
     - CSV `/posisi-kas/unduh?dari=&sampai=` berisi tabel per hari (Tanggal, Dana, Akun, Saldo awal, Masuk, Keluar, Saldo akhir), angka polos dan BOM seperti laporan lain.
     - Izin: kode menu baru `kas.posisi` (aksi L) di grup Keuangan. Bawaan sama dengan Buku Besar karena isinya saldo semua kas dan rekening: Owner, Superadmin, dan Finance Lihat; Admin dan Kasir tanpa akses (Owner bisa memberikannya lewat Peran dan Izin). Migrasi mengisi izin untuk basis data yang sudah berjalan dengan `ON CONFLICT DO NOTHING`. Tanpa aksi tulis dan tanpa peristiwa audit.
     - Tes: `tests/posisi-kas.test.ts` (saldo, masuk, dan keluar tiap akun sama dengan Buku Besar, pecah rekening, sambungan antarhari, jurnal draf diabaikan, CSV, migrasi izin).
@@ -653,6 +656,7 @@ Template kerja staf, tahap 1 (analisis `~/ndru/greenbox-aset/template-gb/ANALISI
     - Barang pecah (gelas, piring) cukup lewat Penyesuaian dengan alasan bawaan baru "Pecah" (`ALASAN_BAWAAN`, berlaku untuk penyesuaian; migrasi menambahkannya bila belum ada) bila barangnya produk stok; halaman Waste Menu menautkannya. Tabel Bahan Spoil/Rusak memakai alasan Rusak atau Kedaluwarsa yang sudah ada. Kolom "Pengembalian Uang" di kedua tabel itu menunggu jawaban pemilik (ANALISIS 4 butir 9).
     - Izin: kode menu baru `stok.waste` (aksi L T P) di grup Persediaan sesudah Penyesuaian. Tambah berarti mencatat sekaligus memposting; Posting dipakai untuk membatalkan. Bawaan Owner dan Superadmin L T P, Admin L T P, Kasir L T (staf bar dan kitchen masuk dengan PIN sebagai Kasir, dan Kasir memakai lokasi kasirnya), Finance tanpa akses seperti menu stok lain. Migrasi mengisi izin untuk basis data yang sudah berjalan.
     - Audit dalam transaksi yang sama: peristiwa baru `waste.catat` (entitas baru `menu_waste`; `after_json` berisi nomor, menu, porsi, alasan, lokasi, shift, nilai, jumlah bahan, `tanpaResep`, `stokMinus`, `jurnal`) dan `waste.batal` (alasan, jumlah gerak balik, nilai kembali, `jurnalBalik`).
+    - Uji klik butir 163 sampai 167 di 1440 dan 390 px: `tests/e2e/template.mjs` (dijalankan `jalankan.sh` sebelum `klik.mjs`; potret `tests/potret/tpl-*`). `klik.mjs`, `produksi.mjs`, dan `lipat.mjs` memuat harapan sidebar baru.
     - Tes: `tests/waste.test.ts` (bahan berkurang dan menjurnal, menu tanpa resep, validasi dan izin, stok minus tanpa saklar, batal mengembalikan stok dan membalik jurnal, laporan per hari dan per menu, CSV, alasan Pecah, migrasi izin).
 
 ## 12. Persediaan dan mesin stok (tahap 4A)

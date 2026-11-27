@@ -41,6 +41,8 @@ export default async function RekapPenjualan({ searchParams }: { searchParams: P
           { label: 'Transaksi', nilai: d.jumlah.n.toLocaleString('id-ID') },
           { label: 'Penjualan bersih', nilai: rupiah(d.jumlah.bersih), catatan: `Kotor ${rupiah(d.jumlah.kotor)}, potongan ${rupiah(d.jumlah.potongan)}` },
           { label: 'Total diterima', nilai: rupiah(d.jumlah.total), catatan: `Service ${rupiah(d.jumlah.service)}, pajak ${rupiah(d.jumlah.pajak)}` },
+          // KONTRAK 11 butir 163: uang diterima per metode bayar, juga ada di kolom tabel.
+          { label: 'Per metode bayar', nilai: `${d.metode.length} metode`, catatan: d.metode.map((m) => `${m.nama} ${rupiah(d.jumlah.perMetode[m.id] ?? 0)}`).join(', ') },
           ...(nilai ? [{ label: 'Laba kotor', nilai: rupiah(d.jumlah.laba), catatan: `HPP ${rupiah(d.jumlah.hpp)}${d.jumlah.persenLaba === null ? '' : `, ${d.jumlah.persenLaba.toLocaleString('id-ID')}% dari penjualan bersih`}` }] : []),
           ...(tampilVoid ? [{ label: 'Void', nilai: `${d.jumlah.nVoid} transaksi`, catatan: rupiah(d.jumlah.nilaiVoid) }] : []),
         ]}
