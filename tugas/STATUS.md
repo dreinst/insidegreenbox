@@ -13,6 +13,6 @@ Pelaksana sementara (keputusan pemilik 27 November 2026, kuota Antigravity habis
 | 004 | Rapikan panduan PDF sesuai rilis 003 | menunggu | 003 | Antigravity | tugas/004-rapikan-panduan.md | laporan/004-rapikan-panduan.md | belum |
 | 005 | Tahap 2 template (dompet kas, jatah belanja, Bar dan Kitchen, kategori pengeluaran) | menunggu keputusan | 14 jawaban pemilik | Antigravity | tugas/005-template-tahap2.md | laporan/005-template-tahap2.md | belum |
 | 006 | Impor mutasi Mandiri | menunggu keputusan | contoh ekspor Kopra | Antigravity | tugas/006-impor-mandiri.md | laporan/006-impor-mandiri.md | belum |
-| 007 | Pengimpor data master ESB (satuan, bahan, resep, menu, paket, pemasok) | dikerjakan | tidak ada | Subagen Claude | tugas/007-migrasi-esb.md | laporan/007-impor-esb.md | belum |
+| 007 | Pengimpor data master ESB (satuan, bahan, resep, menu, paket, pemasok) | ULANG putaran 2 | tidak ada | Subagen Claude | tugas/007-migrasi-esb.md | laporan/007-impor-esb.md | audit/007-impor-esb-putaran-1.md |
 | 008 | Ganti lima sandi awal produksi | menunggu keputusan | pemilik | Pemilik | tugas/008-ganti-sandi.md | tidak ada | belum |
 | 009 | Merge PR #2 ke admin-member-kasir | menunggu keputusan | 003 dan pemilik | Pemilik atau Claude | tugas/009-merge-pr2.md | tidak ada | belum |

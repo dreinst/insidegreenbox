@@ -68,3 +68,8 @@ Tidak boleh disentuh:
 ## Cara melapor
 - `laporan/007-impor-esb.md` dari `laporan/TEMPLAT.md`, putaran 1. Pertanyaan wajib berisi: pilihan susu (Iced White Fruity, Magic Fruity), menu dengan harga TAKEAWAY berbeda, metode bayar ESB tanpa padanan, menu lama yang tidak ada di ESB, dan formula yang dilewati.
 - Status `tugas/STATUS.md` baris 007: `dikerjakan` saat mulai, `menunggu audit` saat selesai.
+
+## Perubahan aturan sesudah putaran 1 (ditulis Claude, 27 November 2026)
+- Aturan 1 ditambah: satuan berikut dianggap sama, tanpa peduli huruf besar: `GR` = `gram`, `ML` = `mililiter`, `KG` = `kilogram`, `LITER` = `liter`, `PCS` = `pcs`. Bila bahan yang sudah ada di sistem memakai salah satu padanan sebagai satuan dasar, satuan dasar lama dipertahankan dan faktor konversi ESB dihitung ke satuan itu (contoh: `KG` ke `gram` faktor 1.000). Padanan lain tidak boleh ditebak.
+- K2: target formula menjadi 190 (186 di versi pertama salah hitung).
+- Tafsiran putaran 1 untuk paket, menu tanpa harga DINE IN, dan resep ESB pada menu lama diterima (lihat `audit/007-impor-esb-putaran-1.md`).
