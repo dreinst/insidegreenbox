@@ -50,7 +50,7 @@ Di `ag-002/sistem/tests/potret/` (di-gitignore):
 
 | Hal | Isi |
 |---|---|
-| Hash dirilis | `dfe7dda` di cabang `ag/002-gabung-rilis` (belum di-push). Kalau Claude menggabungkannya ke `dreinst/greenbox-tahap2` dengan fast-forward, hash tetap `dfe7dda`; kalau tidak, pakai hash hasil gabung |
+| Hash dirilis | `0f23686` di cabang `ag/002-gabung-rilis` (belum di-push; putaran 1 `dfe7dda`). Kalau Claude menggabungkannya ke `dreinst/greenbox-tahap2` dengan fast-forward, hash tetap `0f23686`; kalau tidak, pakai hash hasil gabung |
 | Rilis yang tayang | `/root/greenbox-admin/AKTIF` berisi `ef6946a` |
 | Migrasi baru sejak `ef6946a` | 4: `20261127100000_template_posisi_kas`, `20261127100100_template_ambil_laci`, `20261127100200_template_serah_terima`, `20261127100300_template_waste_menu` (`git diff --name-only ef6946a HEAD -- sistem/prisma/migrations`). `9b62353` tanpa migrasi |
 | Isi migrasi | Izin `kas.posisi` dan `stok.waste` per peran. Kolom baru di `shift_cash_move` (`taken_by`, `taken_by_name`, `must_return`, `return_of_id`). Tabel baru `shift_handover` dan `menu_waste`. Akun `1-1900 Piutang Pengambilan Laci` dan `6-1800 Beban Waste Menu` beserta kunci pemetaan `laci_pinjam` dan `beban_waste`. Alasan stok "Pecah". Semuanya aditif dan memakai `ON CONFLICT DO NOTHING` |
@@ -59,3 +59,20 @@ Di `ag-002/sistem/tests/potret/` (di-gitignore):
 | Langkah CATATAN yang berlaku | (1) `mkdir rilis/$H` dan `git archive HEAD sistem src/data.ts public/img \| ssh ... tar -x` terpisah dari build. (2) Di VPS: `docker build -f sistem/Dockerfile -t greenbox-admin:$H .` dan target `alat`, pantau `free -m`. (3) `./cadangan.sh` wajib. (4) `./alat.sh $H npm run -s db:setup`. (5) `./alat.sh $H npm run -s jurnal:bentuk-ulang` harus "cocok". (6) `./jalankan-app.sh $H`. Jangan jalankan `seed:contoh` atau `impor:*`. Folder `rilis/$H` harus baru (jangan ekstrak ke folder lama) |
 | Yang tidak berubah | `Dockerfile`, `package.json`, `package-lock.json` sama dengan `ef6946a` (tanpa paket baru), jadi cek modul biner di Dockerfile tidak terpengaruh |
 | Izin pengguna sesudah rilis | Owner, Superadmin, Finance Lihat Posisi Kas; Owner, Superadmin, Admin Lihat, Tambah, Posting Waste Menu; Kasir Lihat dan Tambah; Finance tanpa Waste |
+
+## Putaran 2
+
+Status: SELESAI | Tanggal: 27 November 2026 | Cabang: `ag/002-gabung-rilis` | Commit terakhir: `0f23686` (sudah di-push: tidak)
+
+### Jawaban temuan
+1. Diperbaiki. Keempat `migration.sql` template dikembalikan persis ke isi `863376c` dengan `git checkout 863376c -- sistem/prisma/migrations`, lalu di-commit di `0f23686`. Komentar baris pertama di berkas itu kini memakai nomor lama (164 sampai 167), sedangkan butir di KONTRAK 166 sampai 169. Itu disengaja demi checksum.
+
+### Bukti
+| Cek | Hasil |
+|---|---|
+| `git diff --stat 863376c HEAD -- sistem/prisma/migrations` | kosong |
+| `npx prisma validate` | `The schema at prisma/schema.prisma is valid` |
+| `lockf -k /tmp/greenbox-berat.lock npm test` | `ℹ tests 340`, `ℹ pass 340`, `ℹ fail 0`, `rc=0` |
+| Penulis `0f23686` | `dreinst <asteinec@gmail.com>`, tanpa atribusi AI |
+
+Uji klik penuh tidak diulang sesuai perintah Claude. Hash di Catatan rilis diperbarui ke `0f23686`.
