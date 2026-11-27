@@ -1,6 +1,6 @@
 # Tugas 007: Pengimpor data master ESB
 
-Ditulis Claude: 27 November 2026 | Pelaksana: Antigravity | Batas laporan: 450 kata di luar tabel bukti | Batas waktu: 240 menit
+Ditulis Claude: 27 November 2026 | Pelaksana: subagen Claude (keputusan pemilik 27 November 2026), aturan AGENTS.md tetap berlaku | Batas laporan: 450 kata di luar tabel bukti | Batas waktu: 240 menit
 
 ## Tujuan
 Skrip `npm run impor:esb` yang memindah data master ESB (satuan, bahan, resep, menu, paket, pemasok) dari salinan JSON di Mac ke basis data Greenbox. Hasilnya diuji di basis data lokal saja. Saldo stok dan saldo kas TIDAK diimpor: keputusan pemilik 27 November 2026, saldo awal diambil dari opname fisik dan hitung kas di hari pindah, karena saldo buku ESB negatif dan tidak lengkap.

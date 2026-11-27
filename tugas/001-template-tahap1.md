@@ -1,6 +1,6 @@
 # Tugas 001: Selesaikan tahap 1 template dari WIP 8e7004c
 
-Ditulis Claude: 27 November 2026 | Pelaksana: Antigravity | Batas laporan: 400 kata di luar tabel bukti | Batas waktu: 180 menit
+Ditulis Claude: 27 November 2026 | Pelaksana: subagen Claude (keputusan pemilik 27 November 2026), aturan AGENTS.md tetap berlaku | Batas laporan: 400 kata di luar tabel bukti | Batas waktu: 180 menit
 
 ## Tujuan
 Lima fitur tahap 1 template (rekap per metode bayar, posisi kas dan bank, ambil uang laci, serah terima shift dengan PIN penerima, waste menu) lulus uji penuh dan tampil benar di desktop dan HP, dengan riwayat commit yang rapi tanpa commit WIP. Belum digabung dengan `9b62353` (itu tugas 002).
