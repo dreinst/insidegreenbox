@@ -1,4 +1,4 @@
--- Template kerja staf tahap 1 (KONTRAK 11 butir 166): menu Posisi Kas dan Bank (kas.posisi). Bawaannya sama dengan Buku
+-- Template kerja staf tahap 1 (KONTRAK 11 butir 164): menu Posisi Kas dan Bank (kas.posisi). Bawaannya sama dengan Buku
 -- Besar: Owner, Superadmin, dan Finance Lihat; Admin dan Kasir tanpa akses. Seed juga mengisinya; baris ini supaya basis
 -- data yang sudah berjalan langsung punya izinnya. Baris yang sudah ada tidak ditimpa.
 INSERT INTO "role_permission" ("role_id", "menu_code", "can_view", "updated_at")

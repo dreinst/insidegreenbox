@@ -1,4 +1,4 @@
--- Template kerja staf tahap 1 (KONTRAK 11 butir 168): serah terima shift, padanan Form Serah Terima Shift Kasir. Satu
+-- Template kerja staf tahap 1 (KONTRAK 11 butir 166): serah terima shift, padanan Form Serah Terima Shift Kasir. Satu
 -- baris per serah terima: shift asal yang ditutup, shift penerima yang dibuka, kas dihitung, uang yang diserahkan
 -- (modal shift penerima), dan uang yang disisihkan untuk setoran. Penerima dikonfirmasi dengan PIN-nya.
 CREATE TABLE "shift_handover" (

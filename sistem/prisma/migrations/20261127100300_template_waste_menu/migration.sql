@@ -1,4 +1,4 @@
--- Template kerja staf tahap 1 (KONTRAK 11 butir 169): waste menu, padanan tabel Menu Waste/Boros di Form Penjualan.
+-- Template kerja staf tahap 1 (KONTRAK 11 butir 167): waste menu, padanan tabel Menu Waste/Boros di Form Penjualan.
 -- Satu baris per menu yang dibuang atau rusak. Bahan resep keluar lewat mesin stok (doc_type menu_waste) dan nilainya
 -- dijurnal ke kunci pemetaan baru beban_waste. Langsung berlaku (Diposting) saat dicatat; pembatalan membalik stok dan
 -- jurnal.

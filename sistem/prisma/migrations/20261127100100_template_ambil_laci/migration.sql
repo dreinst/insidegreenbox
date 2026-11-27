@@ -1,4 +1,4 @@
--- Template kerja staf tahap 1 (KONTRAK 11 butir 167): pengambilan uang laci, padanan slip Form Pengambilan Uang Kas.
+-- Template kerja staf tahap 1 (KONTRAK 11 butir 165): pengambilan uang laci, padanan slip Form Pengambilan Uang Kas.
 -- Kas keluar laci mencatat pengambilnya (pengguna atau nama bebas) dan penanda harus dikembalikan; pengembalian adalah
 -- kas masuk laci yang merujuk pengambilannya. Baris lama: tanpa pengambil, tidak harus kembali.
 ALTER TABLE "shift_cash_move" ADD COLUMN "taken_by" INTEGER,
