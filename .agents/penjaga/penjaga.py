@@ -33,7 +33,8 @@ POLA_DB_BUANG = re.compile(r"^greenbox_(agy|uji)_\w+$")
 IDENTITAS = ("dreinst", "asteinec@gmail.com")
 
 TMP = [os.path.realpath(p) for p in ("/tmp", "/private/tmp", "/var/folders", "/private/var/folders")]
-DATA_PRIBADI = [os.path.join(HOME, "ndru/greenbox-aset/esb/ss"), os.path.join(HOME, "ndru/greenbox-aset/template-gb/asli")]
+DATA_PRIBADI = [os.path.join(HOME, "ndru/greenbox-aset/esb/ss"), os.path.join(HOME, "ndru/greenbox-aset/esb/ekspor"),
+                os.path.join(HOME, "ndru/greenbox-aset/template-gb/asli")]
 
 # Folder yang boleh dibaca. Di luar ini ditolak.
 BACA = [
@@ -270,7 +271,7 @@ def periksa_isi_skrip(isi, nama):
         raise Tolak(f"isi skrip {nama}: perintah git yang mengubah repo hanya boleh dijalankan langsung")
     if re.search(r"prisma\s+(migrate\s+(reset|dev)|db\s+push)|DROP\s+DATABASE", isi, re.I):
         raise Tolak(f"isi skrip {nama}: perintah basis data yang merusak hanya boleh dijalankan langsung")
-    if any(d in isi for d in DATA_PRIBADI) or "greenbox-aset/esb/ss" in isi or "template-gb/asli" in isi:
+    if any(d in isi for d in DATA_PRIBADI) or "greenbox-aset/esb/ss" in isi or "esb/ekspor" in isi or "template-gb/asli" in isi:
         raise Tolak(f"isi skrip {nama}: folder data pribadi tidak boleh dipakai di kode")
     if re.search(POLA_WA.replace("waha|", ""), isi) or re.search(r"waha", isi, re.I):
         raise Tolak(f"isi skrip {nama}: akses WAHA")

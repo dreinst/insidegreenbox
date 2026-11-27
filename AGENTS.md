@@ -107,7 +107,7 @@ Kode aturan: GREENBOX-ATURAN-V1. Berlaku untuk Antigravity (agy) yang bekerja di
 
 ## 11. Data pribadi dan rahasia
 
-- 11.1 `~/ndru/greenbox-aset/esb/ss/` (tangkapan ESB berisi nama orang) dan `~/ndru/greenbox-aset/template-gb/asli/` (data keuangan asli) hanya dibaca. DILARANG disalin, dipindah, diarsip, diunggah, dikirim ke MCP, atau dipakai di repo, seed, tes, potret, dan panduan. Data contoh dibuat tiruan.
+- 11.1 `~/ndru/greenbox-aset/esb/ss/` (tangkapan ESB berisi nama orang), `~/ndru/greenbox-aset/esb/ekspor/` (salinan data master dan laporan ESB, berisi nama pemasok dan rekening), dan `~/ndru/greenbox-aset/template-gb/asli/` (data keuangan asli) hanya dibaca. DILARANG disalin, dipindah, diarsip, diunggah, dikirim ke MCP, atau dipakai di repo, seed, tes, potret, dan panduan. Data contoh dibuat tiruan.
 - 11.2 Akun dan sandi produksi DILARANG ditulis di berkas yang di-commit, laporan, atau pesan. Sandi produksi hanya diganti pemilik sendiri.
 - 11.3 Rahasia hanya di `.env` yang di-gitignore. `.env.example` berisi nama variabel tanpa nilai.
 

@@ -39,7 +39,7 @@ Aturan, penjaga, dan skill diubah hanya oleh Claude. Sesudah mengubah: `python3 
 | 004 | Rapikan panduan PDF sesudah rilis | menunggu (syarat 003, rincian ditambah Claude) |
 | 005 | Tahap 2 template | menunggu keputusan |
 | 006 | Impor mutasi Mandiri | menunggu keputusan |
-| 007 | Migrasi data asli dari ekspor resmi ESB | menunggu keputusan |
+| 007 | Pengimpor data master ESB (data sudah disalin 27 Nov ke `~/ndru/greenbox-aset/esb/ekspor/`) | menunggu |
 | 008 | Ganti lima sandi awal produksi (pemilik sendiri) | menunggu keputusan |
 | 009 | Merge PR #2 ke `admin-member-kasir` | menunggu keputusan |
 
@@ -48,7 +48,7 @@ Aturan, penjaga, dan skill diubah hanya oleh Claude. Sesudah mengubah: `python3 
 1. Jam rilis gabungan 002 ke produksi (tugas 003).
 2. Jawaban 14 pertanyaan di ANALISIS bagian 4, dan apakah pertanyaan itu dikirim lewat WhatsApp dan ke siapa (tugas 005).
 3. Contoh ekspor mutasi Kopra Mandiri. Keputusan 24 November: jangan minta lagi ke admin Greenbox dulu (tugas 006).
-4. Ekspor resmi ESB, izin membersihkan data contoh di produksi, dan jadwal uji paralel (tugas 007).
+4. Impor master ESB ke produksi sesudah tugas 007 LULUS: izin membersihkan data contoh di produksi, hari opname fisik dan hitung kas untuk saldo awal, dan jadwal uji paralel. Keputusan 27 November: yang dipindah hanya data master, saldo awal dari opname, PB1 10 persen sudah dipasang di produksi.
 5. Waktu mengganti lima sandi awal (tugas 008).
 6. Persetujuan merge PR #2 (tugas 009).
 7. Konfirmasi asumsi MDR QRIS 0,3 persen dari seluruh nominal di atas Rp 500.000 (RANCANGAN 11.1 butir 7).
