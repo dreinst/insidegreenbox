@@ -1,6 +1,6 @@
 # Tugas 002: Gabung tahap 1 template dengan 9b62353 dan siapkan rilis
 
-Ditulis Claude: 27 November 2026 | Pelaksana: Antigravity | Batas laporan: 400 kata di luar tabel bukti | Batas waktu: 150 menit
+Ditulis Claude: 27 November 2026 | Pelaksana: subagen Claude (keputusan pemilik 27 November 2026), aturan AGENTS.md tetap berlaku | Batas laporan: 400 kata di luar tabel bukti | Batas waktu: 150 menit
 
 ## Tujuan
 Satu cabang yang berisi tahap 1 template (hasil tugas 001 yang LULUS) dan perbaikan `9b62353` (keterangan baris jurnal memorial dan jumlah QRIS di kasir), dengan nomor butir KONTRAK yang tidak bentrok, lulus uji penuh, dan catatan rilis yang siap dipakai Claude di tugas 003. Tidak ada deploy.
@@ -8,7 +8,7 @@ Satu cabang yang berisi tahap 1 template (hasil tugas 001 yang LULUS) dan perbai
 ## Dasar kerja
 | Hal | Nilai |
 |---|---|
-| Commit awal | commit terakhir `ag/001-template-tahap1` yang disebut LULUS di `audit/001-template-tahap1-putaran-N.md` |
+| Commit awal | `863376c` (commit terakhir `ag/001-template-tahap1`, LULUS di `audit/001-template-tahap1-putaran-1.md`) |
 | Yang digabung | `9b62353` (sudah di-push di `dreinst/greenbox-tahap2`, tayang belum) |
 | Cabang tugas | `ag/002-gabung-rilis` |
 | Worktree tugas | `~/orca/workspaces/insidegreenbox/ag-002` |

@@ -8,7 +8,7 @@ Pelaksana sementara (keputusan pemilik 27 November 2026, kuota Antigravity habis
 | No | Judul | Status | Syarat | Pelaksana | Tugas | Laporan | Audit terakhir |
 |---|---|---|---|---|---|---|---|
 | 001 | Selesaikan tahap 1 template dari WIP 8e7004c | LULUS | tidak ada | Subagen Claude | tugas/001-template-tahap1.md | laporan/001-template-tahap1.md | audit/001-template-tahap1-putaran-1.md |
-| 002 | Gabung tahap 1 template dengan 9b62353 dan siapkan rilis | menunggu | 001 | Antigravity | tugas/002-gabung-rilis.md | laporan/002-gabung-rilis.md | belum |
+| 002 | Gabung tahap 1 template dengan 9b62353 dan siapkan rilis | menunggu | 001 | Subagen Claude | tugas/002-gabung-rilis.md | laporan/002-gabung-rilis.md | belum |
 | 003 | Rilis gabungan 002 ke produksi | menunggu keputusan | 002 | Claude dengan izin pemilik | tugas/003-rilis-produksi.md | laporan/003-rilis-produksi.md | belum |
 | 004 | Rapikan panduan PDF sesuai rilis 003 | menunggu | 003 | Antigravity | tugas/004-rapikan-panduan.md | laporan/004-rapikan-panduan.md | belum |
 | 005 | Tahap 2 template (dompet kas, jatah belanja, Bar dan Kitchen, kategori pengeluaran) | menunggu keputusan | 14 jawaban pemilik | Antigravity | tugas/005-template-tahap2.md | laporan/005-template-tahap2.md | belum |
