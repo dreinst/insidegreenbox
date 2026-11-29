@@ -19,23 +19,23 @@ Aturan, penjaga, dan skill diubah hanya oleh Claude. Sesudah mengubah: `python3 
 
 - Rancangan pengganti ESB (`~/ndru/greenbox-aset/esb/RANCANGAN-greenbox.md`) dan sistem "Greenbox Management Page" di `sistem/` dengan semua modul: kasir dan shift, menu, promo otomatis, member, persediaan, resep, produksi, pembelian, penjualan B2B, setoran POS, kas dan bank, rekonsiliasi, akuntansi, aset, anggaran, laporan, Perlu Disetujui, lima peran (Owner, Superadmin, Admin, Kasir, Finance).
 - Audit menyeluruh 24 November (29 temuan, `~/ndru/greenbox-aset/esb/audit/`) sudah diperbaiki, plus keputusan pemilik sesudahnya (pembulatan tunai Rp 500, Aturan Persetujuan, semua PO lewat Owner, selisih kas beralasan tanpa persetujuan, MDR per transaksi).
-- Produksi `https://admin.insidegreenbox.com` menjalankan `ef6946a` (dicek 27 November di `/root/greenbox-admin/AKTIF`). Data contoh terpasang. Lima akun awal dengan sandi pendek dari pemilik. Cadangan harian 02.30 WIB, 14 hari.
+- Produksi `https://admin.insidegreenbox.com` menjalankan `86599ee` sejak 29 November (tahap 1 template plus perbaikan memorial dan QRIS, lihat `laporan/003-rilis-produksi.md`). PB1 10 persen sejak 27 November. Data contoh terpasang. Lima akun awal dengan sandi pendek dari pemilik. Cadangan harian 02.30 WIB, 14 hari.
 - Panduan PDF 62 halaman `~/ndru/greenbox-aset/panduan/Panduan-Greenbox-Management-Page.pdf` (sesuai `ef6946a`).
 - `9b62353` (keterangan baris jurnal memorial dan jumlah QRIS di kasir, KONTRAK butir 163 dan 164) sudah di-push di cabang ini, belum dirilis.
 - Analisis 10 template kerja staf: `~/ndru/greenbox-aset/template-gb/ANALISIS-template.md`. Berkas asli di `template-gb/asli/` berisi data keuangan asli, hanya dibaca.
 
 ## Sedang dijeda
 
-- Tahap 1 template di cabang lokal `dreinst/template-tahap1` (dari `ef6946a`, belum di-push), worktree `~/ndru/insidegreenbox/.claude/worktrees/agent-a0135d93328318469`. Lima fitur sudah di-commit (`c9cfa25`, `fe595e1`, `dc596c3`, `cef70c7`, `e1087cd`), commit terakhir `8e7004c` (WIP). Worktree lama itu tidak diubah; tugas 001 membuat cabang baru dari `8e7004c`.
+- Tahap 1 template sudah LULUS (tugas 001 dan 002) dan tayang di `86599ee`.
 - Penomoran: cabang template memakai KONTRAK butir 163 sampai 167, padahal `9b62353` sudah memakai 163 dan 164. Tugas 002 menomori ulang butir template menjadi 165 sampai 169.
 
 ## Langkah lanjutan (urutan tugas)
 
 | No | Tugas | Status awal |
 |---|---|---|
-| 001 | Selesaikan uji dan rapikan tahap 1 template dari `8e7004c` | menunggu |
-| 002 | Gabung dengan `9b62353`, nomori ulang butir, siapkan catatan rilis | menunggu (syarat 001) |
-| 003 | Rilis ke produksi (Claude dengan izin pemilik) | menunggu keputusan |
+| 001 | Selesaikan uji dan rapikan tahap 1 template dari `8e7004c` | LULUS |
+| 002 | Gabung dengan `9b62353`, nomori ulang butir, siapkan catatan rilis | LULUS |
+| 003 | Rilis ke produksi (Claude dengan izin pemilik) | tayang 29 November, uji asap login owner menunggu pemilik |
 | 004 | Rapikan panduan PDF sesudah rilis | menunggu (syarat 003, rincian ditambah Claude) |
 | 005 | Tahap 2 template | menunggu keputusan |
 | 006 | Impor mutasi Mandiri | menunggu keputusan |
