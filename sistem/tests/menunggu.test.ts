@@ -83,6 +83,8 @@ describe('daftar jenis', () => {
       asset_disposal: berkas('aset'),
       asset_depreciation_run: berkas('aset'),
       bank_reconcile: [readFileSync(new URL('../src/lib/rekonsiliasi.ts', import.meta.url), 'utf8')],
+      // KONTRAK 11 butir 169: waste menu langsung Diposting.
+      menu_waste: [readFileSync(new URL('../src/lib/stok/waste.ts', import.meta.url), 'utf8')],
     }
     assert.deepEqual(Object.keys(modul).sort(), Object.keys(TANPA_AJUKAN).sort())
     for (const [jenis, isi] of Object.entries(modul)) assert.ok(!isi.some((s) => s.includes("'Diajukan'")), `${jenis} kini memakai Diajukan, masukkan ke antrean`)

@@ -79,7 +79,7 @@ for (const { w, h } of [
     cek(`${w}px owner: Beranda dan Perlu Disetujui tampil di atas tanpa grup`, JSON.stringify(await page.$$eval('.samping-utama a', (a) => a.map((x) => x.childNodes[1]?.textContent.trim()))) === JSON.stringify(['Beranda', 'Perlu Disetujui']))
     cek(`${w}px owner: tautan di grup tertutup tidak tampil`, !(await page.locator('.samping nav a[href="/stok"]').isVisible()))
     const jumlah = await ringkas(page, 'Persediaan').locator('.samping-jumlah').textContent()
-    cek(`${w}px owner: judul grup memuat jumlah item`, jumlah.replace(/\s+/g, ' ').trim() === ', 7 menu', jumlah)
+    cek(`${w}px owner: judul grup memuat jumlah item`, jumlah.replace(/\s+/g, ' ').trim() === ', 8 menu', jumlah)
     cek(`${w}px owner: grup bernama untuk pembaca layar`, (await page.getByRole('group', { name: 'Keuangan' }).count()) === 1)
 
     await ringkas(page, 'Persediaan').click()

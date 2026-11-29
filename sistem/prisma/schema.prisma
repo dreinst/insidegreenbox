@@ -405,6 +405,8 @@ model MenuItem {
   setsAsMain  MenuSet[]          @relation("PaketUtama")
   setsAsDrink MenuSet[]          @relation("PaketMinuman")
   promoGifts  Promo[]
+  // Template kerja staf (KONTRAK 11 butir 169).
+  menuWastes  MenuWaste[]
 
   @@map("menu_item")
 }
@@ -1030,6 +1032,7 @@ model Location {
   stockAdjustments     StockAdjustment[]
   stockOpnames         StockOpname[]
   materialIssues       MaterialIssue[]
+  menuWastes           MenuWaste[]
   productionResults    ProductionResult[]
   shifts               Shift[]
   salesOrders          SalesOrder[]
@@ -1465,9 +1468,64 @@ model Shift {
   shiftCashMoves     ShiftCashMove[]
   sales              Sale[]
   posSettlementLines PosSettlementLine[]
+  // Template kerja staf (KONTRAK 11 butir 168): serah terima ke shift berikutnya di laci yang sama.
+  handoverOut        ShiftHandover?      @relation("SerahDari")
+  handoverIn         ShiftHandover?      @relation("SerahKe")
+  menuWastes         MenuWaste[]
 
   @@index([userId, openedAt])
   @@map("shift")
+}
+
+// Template kerja staf (KONTRAK 11 butir 169): waste menu, padanan tabel Menu Waste/Boros di Form Penjualan. Bahan resep
+// keluar lewat mesin stok (doc_type menu_waste) dan nilainya dijurnal ke beban waste. Langsung Diposting saat dicatat.
+model MenuWaste {
+  id                Int       @id @default(autoincrement())
+  no                String    @unique
+  date              DateTime  @db.Date
+  at                DateTime  @default(now()) @db.Timestamptz(6)
+  locationId        Int       @map("location_id")
+  location          Location  @relation(fields: [locationId], references: [id])
+  shiftId           Int?      @map("shift_id")
+  shift             Shift?    @relation(fields: [shiftId], references: [id])
+  menuItemId        Int       @map("menu_item_id")
+  menuItem          MenuItem  @relation(fields: [menuItemId], references: [id])
+  menuName          String    @map("menu_name")
+  qty               Decimal   @db.Decimal(18, 3)
+  reason            String
+  value             BigInt    @default(0)
+  noRecipe          Boolean   @default(false) @map("no_recipe")
+  status            DocStatus @default(Diposting)
+  createdBy         Int?      @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  postedBy          Int?      @map("posted_by")
+  postedAt          DateTime? @map("posted_at") @db.Timestamptz(6)
+  cancelledBy       Int?      @map("cancelled_by")
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason      String?   @map("cancel_reason")
+  reversalJournalId Int?      @map("reversal_journal_id")
+
+  @@index([date])
+  @@index([menuItemId])
+  @@map("menu_waste")
+}
+
+// Template kerja staf (KONTRAK 11 butir 168): padanan Form Serah Terima Shift Kasir. Shift asal ditutup dan shift penerima
+// dibuka dalam satu transaksi; modal shift penerima = uang yang diserahkan, sisanya disisihkan untuk setoran.
+model ShiftHandover {
+  id          Int      @id @default(autoincrement())
+  fromShiftId Int      @unique @map("from_shift_id")
+  fromShift   Shift    @relation("SerahDari", fields: [fromShiftId], references: [id], onDelete: Restrict)
+  toShiftId   Int      @unique @map("to_shift_id")
+  toShift     Shift    @relation("SerahKe", fields: [toShiftId], references: [id], onDelete: Restrict)
+  countedCash BigInt   @map("counted_cash")
+  handedCash  BigInt   @map("handed_cash")
+  keptCash    BigInt   @map("kept_cash")
+  giverId     Int      @map("giver_id")
+  receiverId  Int      @map("receiver_id")
+  confirmedAt DateTime @default(now()) @map("confirmed_at") @db.Timestamptz(6)
+
+  @@map("shift_handover")
 }
 
 model ShiftCashMove {
@@ -1479,8 +1537,17 @@ model ShiftCashMove {
   amount    BigInt
   reason    String
   createdBy Int?     @map("created_by")
+  // Template kerja staf (KONTRAK 11 butir 167): pengambil uang laci (pengguna atau nama bebas), penanda harus kembali,
+  // dan kas masuk yang mengembalikan pengambilan itu.
+  takenBy     Int?            @map("taken_by")
+  takenByName String          @default("") @map("taken_by_name")
+  mustReturn  Boolean         @default(false) @map("must_return")
+  returnOfId  Int?            @map("return_of_id")
+  returnOf    ShiftCashMove?  @relation("PengembalianLaci", fields: [returnOfId], references: [id], onDelete: Restrict)
+  returns     ShiftCashMove[] @relation("PengembalianLaci")
 
   @@index([shiftId])
+  @@index([returnOfId])
   @@map("shift_cash_move")
 }
 

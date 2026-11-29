@@ -46,9 +46,9 @@ describe('matriks bawaan RANCANGAN 8.2', () => {
     assert.equal(punyaIzin(admin.izin, 'beli.pembayaran', 'S'), false)
     assert.equal(punyaIzin(admin.izin, 'beli.penerimaan', 'P'), true)
   })
-  test('Kasir hanya melihat menu kasir, menu, member, dan tingkat member', () => {
-    // menu.tingkat ditambah di tahap 3A (Kasir hanya Lihat).
-    assert.deepEqual(Object.keys(kasir.izin).sort(), ['kasir.layar', 'kasir.shift', 'kasir.transaksi', 'menu.member', 'menu.menu', 'menu.tingkat'])
+  test('Kasir hanya melihat menu kasir, menu, member, tingkat member, dan waste menu', () => {
+    // menu.tingkat ditambah di tahap 3A (Kasir hanya Lihat); stok.waste di KONTRAK 11 butir 169 (Lihat dan Tambah).
+    assert.deepEqual(Object.keys(kasir.izin).sort(), ['kasir.layar', 'kasir.shift', 'kasir.transaksi', 'menu.member', 'menu.menu', 'menu.tingkat', 'stok.waste'])
   })
   test('aksi yang tidak berlaku untuk menu diabaikan walau tersimpan di database', async () => {
     const r = await idPeran('kasir')

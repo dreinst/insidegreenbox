@@ -37,6 +37,9 @@
 .pilih-jenis legend { width: 100%; margin-bottom: 6px; padding: 0; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
 .pilih-jenis label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 600; cursor: pointer }
 .pilih-jenis input { width: 20px; height: 20px; margin: 0; accent-color: var(--green-lo) }
+/* Serah terima di formulir tutup shift (KONTRAK 11 butir 168). */
+.serah-terima { margin-left: 0; margin-right: 0; padding: 10px 14px 14px; border: 1px solid #D5D8CF; border-radius: 8px }
+.serah-terima legend { padding: 0 6px; font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase }
 
 /* Hitung pecahan */
 .pecahan { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #D9DCD4 }
@@ -171,6 +174,10 @@
 .struk-dl dd.uang { white-space: nowrap; flex: none }
 .struk-total { margin-top: 4px; font-weight: 800; font-size: 15px }
 .struk-total dt { color: inherit }
+/* Slip uang laci (KONTRAK 11 butir 167): jumlah di satu baris dan dua kotak tanda tangan. */
+.slip-laci .struk-total { display: flex; justify-content: space-between; gap: 10px }
+.slip-ttd { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px }
+.slip-ttd > div { min-height: 84px; border: 1px solid #9EA29A; border-radius: 4px; padding: 6px; display: flex; align-items: flex-end; justify-content: center; color: #4A4D47; font-size: 12px }
 .struk-baris { list-style: none; margin: 0; padding: 0 }
 .struk-baris li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0 }
 .struk-baris span { min-width: 0; overflow-wrap: anywhere }

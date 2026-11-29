@@ -68,7 +68,9 @@ const laba = (bersih: number, hpp: number) => ({ hpp, laba: bersih - hpp, persen
 export const KELOMPOK_REKAP = { hari: 'Per hari', kasir: 'Per kasir', shift: 'Per shift' } as const
 // tahap 5B: hpp dari sale.hpp (nilai bahan resep saat dijual), laba kotor = penjualan bersih - HPP (KONTRAK 11 butir 47).
 // total = uang diterima (total pas + pembulatan tunai, KONTRAK 11 butir 155).
-export type BarisRekap = { kunci: string; label: string; n: number; kotor: number; potongan: number; potonganPromo: number; bersih: number; service: number; pajak: number; pembulatan: number; total: number; nVoid: number; nilaiVoid: number; hpp: number; laba: number; persenLaba: number | null }
+// perMetode (KONTRAK 11 butir 165): uang diterima per metode bayar (id metode ke rupiah), jumlahnya sama dengan total.
+export type BarisRekap = { kunci: string; label: string; n: number; kotor: number; potongan: number; potonganPromo: number; bersih: number; service: number; pajak: number; pembulatan: number; total: number; nVoid: number; nilaiVoid: number; hpp: number; laba: number; persenLaba: number | null; perMetode: Record<number, number> }
+export type KolomMetode = { id: number; nama: string }
 
 export async function rekapPenjualan(db: Db, s: SaringLaporan) {
   const r = rentang(s)
@@ -99,6 +101,22 @@ export async function rekapPenjualan(db: Db, s: SaringLaporan) {
     FROM sale s JOIN shift sh ON sh.id = s.shift_id JOIN app_user u ON u.id = sh.user_id
     WHERE ${syaratJual(r, s)}
     GROUP BY 1, 2 ORDER BY 1`
+  // Uang diterima per metode bayar, padanan baris QRIS, EDC, Transfer, dan Cash di GB Sales (KONTRAK 11 butir 165).
+  // sale_payment.amount tunai sudah sesudah pembulatan, jadi jumlah semua metode sama dengan Total diterima.
+  const bayar = await db.$queryRaw<{ kunci: string; metode: number; nilai: bigint }[]>`
+    SELECT ${kunci} AS kunci, p.payment_method_id AS metode, COALESCE(SUM(p.amount), 0)::bigint AS nilai
+    FROM sale s JOIN shift sh ON sh.id = s.shift_id JOIN app_user u ON u.id = sh.user_id JOIN sale_payment p ON p.sale_id = s.id
+    WHERE s.status = 'Selesai' AND ${syaratJual(r, s)}
+    GROUP BY 1, 2`
+  const perKunci = new Map<string, Record<number, number>>()
+  for (const b of bayar) {
+    const isi = perKunci.get(String(b.kunci)) ?? {}
+    isi[b.metode] = (isi[b.metode] ?? 0) + N(b.nilai)
+    perKunci.set(String(b.kunci), isi)
+  }
+  // Kolom metode: semua metode aktif, ditambah metode nonaktif yang punya pembayaran di rentang ini.
+  const dipakai = new Set(bayar.map((b) => b.metode))
+  const metode: KolomMetode[] = (await db.paymentMethod.findMany({ where: { OR: [{ active: true }, { id: { in: [...dipakai] } }] }, orderBy: { id: 'asc' }, select: { id: true, name: true } })).map((m) => ({ id: m.id, nama: m.name }))
   const hasil: BarisRekap[] = baris.map((b) => ({
     kunci: String(b.kunci),
     label: String(b.label),
@@ -114,13 +132,15 @@ export async function rekapPenjualan(db: Db, s: SaringLaporan) {
     nVoid: N(b.nvoid),
     nilaiVoid: N(b.nilaivoid),
     ...laba(N(b.kotor) - N(b.potongan), N(b.hpp)),
+    perMetode: perKunci.get(String(b.kunci)) ?? {},
   }))
   const jumlah = hasil.reduce(
     (a, b) => ({ ...a, n: a.n + b.n, kotor: a.kotor + b.kotor, potongan: a.potongan + b.potongan, potonganPromo: a.potonganPromo + b.potonganPromo, bersih: a.bersih + b.bersih, service: a.service + b.service, pajak: a.pajak + b.pajak, pembulatan: a.pembulatan + b.pembulatan, total: a.total + b.total, nVoid: a.nVoid + b.nVoid, nilaiVoid: a.nilaiVoid + b.nilaiVoid, hpp: a.hpp + b.hpp }),
-    { kunci: '', label: 'Jumlah', n: 0, kotor: 0, potongan: 0, potonganPromo: 0, bersih: 0, service: 0, pajak: 0, pembulatan: 0, total: 0, nVoid: 0, nilaiVoid: 0, hpp: 0, laba: 0, persenLaba: null } as BarisRekap,
+    { kunci: '', label: 'Jumlah', n: 0, kotor: 0, potongan: 0, potonganPromo: 0, bersih: 0, service: 0, pajak: 0, pembulatan: 0, total: 0, nVoid: 0, nilaiVoid: 0, hpp: 0, laba: 0, persenLaba: null, perMetode: {} } as BarisRekap,
   )
   Object.assign(jumlah, laba(jumlah.bersih, jumlah.hpp))
-  return { rentang: r, kelompok, baris: hasil, jumlah }
+  for (const b of hasil) for (const [id, v] of Object.entries(b.perMetode)) jumlah.perMetode[Number(id)] = (jumlah.perMetode[Number(id)] ?? 0) + v
+  return { rentang: r, kelompok, baris: hasil, jumlah, metode }
 }
 
 const margin = (bersih: number, hpp: number, qty: number) => ({ hpp, hppPorsi: qty ? Math.round(hpp / qty) : 0, margin: bersih - hpp, marginPersen: bersih ? Math.round(((bersih - hpp) / bersih) * 1000) / 10 : null })

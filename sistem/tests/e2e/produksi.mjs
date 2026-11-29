@@ -29,7 +29,8 @@ const GRUP_HARAP = {
   // Grup sesudah gabungan tahap 4C, 5B, dan 6A.
   owner: ['Kasir', 'Menu', 'Persediaan', 'Produksi', 'Pembelian', 'Penjualan B2B', 'Keuangan', 'Akuntansi', 'Aset dan Anggaran', 'Laporan', 'Pengaturan'],
   admin: ['Kasir', 'Menu', 'Persediaan', 'Produksi', 'Pembelian', 'Penjualan B2B', 'Keuangan', 'Akuntansi', 'Aset dan Anggaran', 'Laporan', 'Pengaturan'],
-  kasir: ['Kasir', 'Menu'],
+  // KONTRAK 11 butir 169: Kasir memegang Waste Menu di grup Persediaan.
+  kasir: ['Kasir', 'Menu', 'Persediaan'],
 }
 const tanda = Date.now().toString(36).slice(-4).toUpperCase()
 
@@ -317,7 +318,7 @@ for (const { w, h, menu } of LEBAR) {
   const kasir = await konteks(1440, 900)
   await masuk(kasir.page, AKUN.kasir)
   const judul = await kasir.page.$$eval('.samping-judul', (x) => x.map((e) => e.textContent.trim()))
-  cek('kasir: grup sidebar hanya Kasir dan Menu', JSON.stringify(judul) === JSON.stringify(GRUP_HARAP.kasir), judul.join(', '))
+  cek('kasir: grup sidebar hanya Kasir, Menu, dan Persediaan (Waste Menu)', JSON.stringify(judul) === JSON.stringify(GRUP_HARAP.kasir), judul.join(', '))
   const idPerintah = (await satu('select max(id) id from production_order')).id
   for (const jalur of ['/resep', '/resep/baru', '/perintah-produksi', `/perintah-produksi/${idPerintah}`, '/pengeluaran-bahan', '/pengeluaran-bahan/baru', '/hasil-produksi', '/produksi-cepat', '/produksi-cepat/baru']) {
     const r = await buka(kasir.page, jalur)

@@ -110,6 +110,24 @@ describe('rekap penjualan', () => {
     const perHari = await rekapPenjualan(db, { dari: D1, sampai: D2, kelompok: 'hari' })
     assert.deepEqual(perHari.baris.map((b) => [b.label, b.n]), [[D1, 1], [D2, 3]])
   })
+  test('kolom per metode bayar per hari cocok dengan penjualan uji dan jumlahnya sama dengan total diterima (butir 165)', async () => {
+    const r = await rekapPenjualan(db, { dari: D1, sampai: D2, kelompok: 'hari' })
+    assert.deepEqual(r.metode.map((m) => m.nama), ['Tunai', 'QRIS'])
+    const [h1, h2] = r.baris
+    assert.deepEqual(h1.perMetode, { [toko.metode.Tunai]: terima('j1') }, 'void j3 tidak ikut')
+    assert.deepEqual(h2.perMetode, { [toko.metode.Tunai]: terima('j4') + terima('j5'), [toko.metode.QRIS]: Number(jual.j2.total) })
+    for (const b of [...r.baris, r.jumlah]) assert.equal(Object.values(b.perMetode).reduce((a, v) => a + v, 0), b.total, `jumlah metode = total diterima (${b.label})`)
+    const csv = keCsv(tabelRekap(r, { void: false })).split('\r\n')
+    assert.ok(csv[0].endsWith('Total diterima,Tunai,QRIS'), csv[0])
+    assert.ok(csv[2].endsWith(`,${terima('j4') + terima('j5')},${Number(jual.j2.total)}`), csv[2])
+    // Metode nonaktif tanpa pembayaran tidak menambah kolom; metode aktif tanpa pembayaran tetap tampil dengan 0.
+    const debit = await db.paymentMethod.create({ data: { name: 'Debit Uji', kind: 'debit' } })
+    const r2 = await rekapPenjualan(db, { dari: D1, sampai: D1 })
+    assert.deepEqual(r2.metode.map((m) => m.nama), ['Tunai', 'QRIS', 'Debit Uji'])
+    await db.paymentMethod.update({ where: { id: debit.id }, data: { active: false } })
+    assert.deepEqual((await rekapPenjualan(db, { dari: D1, sampai: D1 })).metode.map((m) => m.nama), ['Tunai', 'QRIS'])
+    await db.paymentMethod.delete({ where: { id: debit.id } })
+  })
   test('kelompok kasir dan saringan metode, mode, kasir', async () => {
     const kasirnya = await rekapPenjualan(db, { dari: D1, sampai: D2, kelompok: 'kasir' })
     assert.deepEqual(kasirnya.baris.map((b) => [b.label, b.n]), [['kasir1', 3], ['kasir2', 1]])
@@ -213,8 +231,9 @@ describe('CSV', () => {
     assert.ok(csv.startsWith('﻿Tanggal,Transaksi,Penjualan kotor'))
     const baris = csv.trim().split('\r\n')
     assert.equal(baris.length, 1 + r.baris.length + 1)
-    // Kolom Termasuk promo (KONTRAK 11 butir 160) sesudah Potongan.
-    assert.equal(baris.at(-1), `Jumlah,4,${r.jumlah.kotor},${r.jumlah.potongan},${r.jumlah.potonganPromo},${r.jumlah.bersih},${r.jumlah.service},${r.jumlah.pajak},${r.jumlah.pembulatan},${r.jumlah.total},1,${r.jumlah.nilaiVoid}`)
+    // Kolom Termasuk promo (KONTRAK 11 butir 160) sesudah Potongan; kolom Tunai dan QRIS (butir 165) sesudah Total diterima.
+    const perMetode = `${r.jumlah.perMetode[toko.metode.Tunai]},${r.jumlah.perMetode[toko.metode.QRIS]}`
+    assert.equal(baris.at(-1), `Jumlah,4,${r.jumlah.kotor},${r.jumlah.potongan},${r.jumlah.potonganPromo},${r.jumlah.bersih},${r.jumlah.service},${r.jumlah.pajak},${r.jumlah.pembulatan},${r.jumlah.total},${perMetode},1,${r.jumlah.nilaiVoid}`)
     const aneh = keCsv({ kolom: [{ h: 'Nama', v: (b: { n: string }) => b.n }], baris: [{ n: '=SUM(A1)' }, { n: 'a,"b"' }] })
     assert.ok(aneh.includes("'=SUM(A1)"))
     assert.ok(aneh.includes('"a,""b"""'))

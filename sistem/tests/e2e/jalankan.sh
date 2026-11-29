@@ -80,5 +80,8 @@ jalan keputusan.mjs
 jalan panduan.mjs
 # KONTRAK 11 butir 162: sidebar berlipat, lebar isi, dan kaki sidebar; sebelum klik.mjs yang mengunci login Admin.
 jalan lipat.mjs
+# Template kerja staf tahap 1 (KONTRAK 11 butir 165 sampai 169): rekap per metode, posisi kas, ambil laci, serah terima,
+# dan waste menu; sebelum klik.mjs yang mengunci login Admin.
+jalan template.mjs
 jalan klik.mjs
 exit $HASIL
