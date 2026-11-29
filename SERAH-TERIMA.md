@@ -19,7 +19,7 @@ Aturan, penjaga, dan skill diubah hanya oleh Claude. Sesudah mengubah: `python3 
 
 - Rancangan pengganti ESB (`~/ndru/greenbox-aset/esb/RANCANGAN-greenbox.md`) dan sistem "Greenbox Management Page" di `sistem/` dengan semua modul: kasir dan shift, menu, promo otomatis, member, persediaan, resep, produksi, pembelian, penjualan B2B, setoran POS, kas dan bank, rekonsiliasi, akuntansi, aset, anggaran, laporan, Perlu Disetujui, lima peran (Owner, Superadmin, Admin, Kasir, Finance).
 - Audit menyeluruh 24 November (29 temuan, `~/ndru/greenbox-aset/esb/audit/`) sudah diperbaiki, plus keputusan pemilik sesudahnya (pembulatan tunai Rp 500, Aturan Persetujuan, semua PO lewat Owner, selisih kas beralasan tanpa persetujuan, MDR per transaksi).
-- Produksi `https://admin.insidegreenbox.com` menjalankan `86599ee` sejak 29 November (tahap 1 template plus perbaikan memorial dan QRIS, lihat `laporan/003-rilis-produksi.md`). PB1 10 persen sejak 27 November. Data contoh terpasang. Lima akun awal dengan sandi pendek dari pemilik. Cadangan harian 02.30 WIB, 14 hari.
+- Produksi `https://admin.insidegreenbox.com` menjalankan `43b1303` sejak 29 November. Basis data dikosongkan dari data contoh dan diisi data master asli ESB (180 bahan, 190 resep, 150 menu aktif, 6 paket set, 30 pemasok) plus menu admin lama. Lima akun dipulihkan dengan sandi lama. Stok, kas, dan jurnal nol sampai opname hari pindah. PB1 10 persen. Lihat `laporan/003-rilis-produksi.md` dan CATATAN di VPS.
 - Panduan PDF 62 halaman `~/ndru/greenbox-aset/panduan/Panduan-Greenbox-Management-Page.pdf` (sesuai `ef6946a`).
 - `9b62353` (keterangan baris jurnal memorial dan jumlah QRIS di kasir, KONTRAK butir 163 dan 164) sudah di-push di cabang ini, belum dirilis.
 - Analisis 10 template kerja staf: `~/ndru/greenbox-aset/template-gb/ANALISIS-template.md`. Berkas asli di `template-gb/asli/` berisi data keuangan asli, hanya dibaca.
@@ -39,7 +39,7 @@ Aturan, penjaga, dan skill diubah hanya oleh Claude. Sesudah mengubah: `python3 
 | 004 | Rapikan panduan PDF sesudah rilis | menunggu (syarat 003, rincian ditambah Claude) |
 | 005 | Tahap 2 template | menunggu keputusan |
 | 006 | Impor mutasi Mandiri | menunggu keputusan |
-| 007 | Pengimpor data master ESB (data sudah disalin 27 Nov ke `~/ndru/greenbox-aset/esb/ekspor/`) | menunggu |
+| 007 | Pengimpor data master ESB | LULUS, diterapkan di produksi 29 November |
 | 008 | Ganti lima sandi awal produksi (pemilik sendiri) | menunggu keputusan |
 | 009 | Merge PR #2 ke `admin-member-kasir` | menunggu keputusan |
 
