@@ -34,3 +34,6 @@
   .lap-ringkas { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .lap-ringkas dd { font-size: 17px }
 }
+
+/* Keterangan kecil di bawah isi sel, misalnya nama pilihan tambahan menu (KONTRAK 11 butir 176). */
+.lap-ket { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; font-weight: 400; overflow-wrap: anywhere }

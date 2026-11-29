@@ -318,8 +318,9 @@ export const pilihanBomAssembly = (db: DbAtauTx) =>
 // ===== Pemakaian bahan penjualan =====
 
 // Baris penjualan yang memotong stok: lineId = sale_line.id, menu = menu yang resepnya dipakai (menu biasa satu, paket set
-// dua: menu utama dan minuman saat dijual, KONTRAK 11 butir 27), qty = qty baris.
-export type BarisPakai = { lineId: number; menu: number[]; qty: number }
+// dua: menu utama dan minuman saat dijual, KONTRAK 11 butir 27), qty = qty baris. bom = resep pilihan tambahan yang dipilih
+// di baris itu (KONTRAK 11 butir 174), dipotong bersama resep menu.
+export type BarisPakai = { lineId: number; menu: number[]; qty: number; bom?: number[] }
 
 // Bahan yang dipakai tiap baris dari resep aktif menu-menunya. Bahan yang sama dalam satu baris digabung.
 // tanpaResep berisi menu yang tidak punya resep berlaku (penjualannya tetap jalan dengan HPP 0).
@@ -329,6 +330,9 @@ export async function pemakaianJual(tx: DbAtauTx, baris: BarisPakai[]) {
     ? await tx.menuItem.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, bom: { select: { active: true, bomLines: { select: { productId: true, qty: true }, orderBy: { id: 'asc' } } } } } })
     : []
   const perMenu = new Map(menu.map((m) => [m.id, m]))
+  const idBom = [...new Set(baris.flatMap((b) => b.bom ?? []))]
+  const bomPilihan = idBom.length ? await tx.bom.findMany({ where: { id: { in: idBom }, active: true }, select: { id: true, bomLines: { select: { productId: true, qty: true }, orderBy: { id: 'asc' } } } }) : []
+  const perBom = new Map(bomPilihan.map((b) => [b.id, b.bomLines]))
   const pakai: { lineId: number; productId: number; qty: Desimal }[] = []
   const tanpaResep = new Set<string>()
   for (const b of baris) {
@@ -342,6 +346,8 @@ export async function pemakaianJual(tx: DbAtauTx, baris: BarisPakai[]) {
       }
       for (const l of bahan) gabung.set(l.productId, (gabung.get(l.productId) ?? NOL).plus(des(l.qty).times(b.qty)))
     }
+    // Resep pilihan yang sudah nonaktif tidak memotong apa pun, sama dengan resep menu nonaktif.
+    for (const id of b.bom ?? []) for (const l of perBom.get(id) ?? []) gabung.set(l.productId, (gabung.get(l.productId) ?? NOL).plus(des(l.qty).times(b.qty)))
     for (const [productId, qty] of gabung) pakai.push({ lineId: b.lineId, productId, qty })
   }
   return { pakai, tanpaResep: [...tanpaResep] }

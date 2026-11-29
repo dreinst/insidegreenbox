@@ -4,7 +4,8 @@ import type { BarisBayar, BarisMenu, BarisRekap, BarisSelisihKasir, rekapMenu, r
 import { formatWaktu, tanggalIso } from './waktu'
 
 export type JenisNilai = 'teks' | 'angka' | 'uang' | 'persen' | 'selisih'
-export type Kolom<T> = { h: string; v: (b: T) => string | number | null; jenis?: JenisNilai; href?: (b: T) => string | null }
+// ket: keterangan kecil di bawah isi sel di tabel halaman (tidak ikut CSV), misalnya nama pilihan tambahan menu.
+export type Kolom<T> = { h: string; v: (b: T) => string | number | null; jenis?: JenisNilai; href?: (b: T) => string | null; ket?: (b: T) => string | null }
 export type Tabel<T> = { kolom: Kolom<T>[]; baris: T[]; jumlah?: T }
 
 const jam = (d: Date | null) => (d ? new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).format(d) : '')
@@ -43,7 +44,7 @@ export function tabelRekap(d: Awaited<ReturnType<typeof rekapPenjualan>>, opsi: 
 }
 
 export function tabelMenu(d: Awaited<ReturnType<typeof rekapMenu>>, opsi: { nilai?: boolean } = {}): Tabel<BarisMenu> {
-  const kolom: Kolom<BarisMenu>[] = d.kelompok === 'menu' ? [{ h: 'Kategori', v: (b) => b.kategori }, { h: 'Menu', v: (b) => b.nama }] : [{ h: 'Kategori', v: (b) => b.nama }]
+  const kolom: Kolom<BarisMenu>[] = d.kelompok === 'menu' ? [{ h: 'Kategori', v: (b) => b.kategori }, { h: 'Menu', v: (b) => b.nama, ket: (b) => (b.pilihan?.length ? `Pilihan: ${b.pilihan.map((p) => `${p.nama} ${p.qty.toLocaleString('id-ID')}`).join(', ')}` : null) }] : [{ h: 'Kategori', v: (b) => b.nama }]
   kolom.push(
     { h: 'Qty terjual', v: (b) => b.qty, jenis: 'angka' },
     { h: 'Penjualan kotor', v: (b) => b.kotor, jenis: 'uang' },

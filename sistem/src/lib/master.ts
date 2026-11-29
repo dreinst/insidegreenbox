@@ -102,6 +102,8 @@ const NAMA_KOLOM: Record<string, string> = {
   mainItemId: 'menu utama', drinkItemId: 'minuman', normalPrice: 'harga normal', kind: 'jenis', percent: 'persen', amount: 'potongan', giftItemId: 'hadiah',
   condition: 'syarat', minSpend: 'belanja minimal', startsOn: 'tanggal mulai', endsOn: 'tanggal berakhir', mdrPct: 'MDR', openDrawer: 'buka laci',
   minVisits: 'syarat kunjungan', discountPct: 'potongan', perk: 'keterangan', wa: 'nomor WA', visits: 'kunjungan', discountOn: 'potongan member', note: 'catatan',
+  // Pilihan tambahan menu (KONTRAK 11 butir 172).
+  required: 'wajib', maxSelect: 'batas pilihan', priceAdd: 'tambahan harga', bomId: 'resep', isDefault: 'bawaan',
 }
 
 // Nama kolom yang berubah dalam bahasa Indonesia, untuk ringkasan audit.

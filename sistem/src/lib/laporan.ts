@@ -150,7 +150,9 @@ const margin = (bersih: number, hpp: number, qty: number) => ({ hpp, hppPorsi: q
 // jumlah potongan per transaksi sama persis dengan sale.disc. Baris paket tidak kena potongan (KONTRAK 11 butir 24).
 export const KELOMPOK_MENU = { menu: 'Per menu', kategori: 'Per kategori' } as const
 // tahap 5B: hpp dari sale_line.hpp; HPP per porsi = HPP / qty; margin = penjualan bersih - HPP.
-export type BarisMenu = { kunci: string; nama: string; kategori: string; qty: number; kotor: number; potongan: number; bersih: number; kontribusi: number; hpp: number; hppPorsi: number; margin: number; marginPersen: number | null }
+// pilihan: nama pilihan tambahan yang terjual bersama menu ini beserta qty porsinya (KONTRAK 11 butir 176). Pendapatan
+// tambahan harganya sudah termasuk di kotor karena sale_line.price berisi harga sesudah tambahan.
+export type BarisMenu = { kunci: string; nama: string; kategori: string; qty: number; kotor: number; potongan: number; bersih: number; kontribusi: number; hpp: number; hppPorsi: number; margin: number; marginPersen: number | null; pilihan?: { nama: string; qty: number }[] }
 
 export async function rekapMenu(db: Db, s: SaringLaporan) {
   const r = rentang(s)
@@ -184,11 +186,22 @@ export async function rekapMenu(db: Db, s: SaringLaporan) {
     GROUP BY 1 ORDER BY SUM(c.nilai) - SUM(c.potong) DESC, 1`
   const kat = new Map((await db.menuCategory.findMany({ select: { code: true, name: true } })).map((k) => [k.code, k.name]))
   const namaKategori = (kode: string) => (kode === KATEGORI_PAKET ? 'Paket set' : (kat.get(kode) ?? kode))
+  // Nama pilihan per menu (hanya kelompok per menu), dari salinan nama saat dijual.
+  const perPilihan = new Map<string, { nama: string; qty: number }[]>()
+  if (kelompok === 'menu') {
+    const rows = await db.$queryRaw<{ kunci: string; nama: string; qty: bigint }[]>`
+      SELECT 'm' || l.menu_item_id AS kunci, o.name AS nama, SUM(l.qty)::bigint AS qty
+      FROM sale_line_option o JOIN sale_line l ON l.id = o.sale_line_id JOIN sale s ON s.id = l.sale_id JOIN shift sh ON sh.id = s.shift_id
+      WHERE s.status = 'Selesai' AND l.menu_set_id IS NULL AND ${syaratJual(r, s)}
+      GROUP BY 1, 2 ORDER BY 1, 3 DESC, 2`
+    for (const x of rows) perPilihan.set(x.kunci, [...(perPilihan.get(x.kunci) ?? []), { nama: x.nama, qty: N(x.qty) }])
+  }
   const totalBersih = baris.reduce((a, b) => a + N(b.kotor) - N(b.potongan), 0)
   const hasil: BarisMenu[] = baris.map((b) => {
     const bersih = N(b.kotor) - N(b.potongan)
     const kategori = namaKategori(String(b.kategori))
-    return { kunci: String(b.kunci), nama: kelompok === 'menu' ? String(b.nama) : kategori, kategori, qty: N(b.qty), kotor: N(b.kotor), potongan: N(b.potongan), bersih, kontribusi: totalBersih ? Math.round((bersih / totalBersih) * 1000) / 10 : 0, ...margin(bersih, N(b.hpp), N(b.qty)) }
+    const pilihan = perPilihan.get(String(b.kunci))
+    return { kunci: String(b.kunci), nama: kelompok === 'menu' ? String(b.nama) : kategori, kategori, qty: N(b.qty), kotor: N(b.kotor), potongan: N(b.potongan), bersih, kontribusi: totalBersih ? Math.round((bersih / totalBersih) * 1000) / 10 : 0, ...margin(bersih, N(b.hpp), N(b.qty)), ...(pilihan ? { pilihan } : {}) }
   })
   const jumlah = hasil.reduce((a, b) => ({ ...a, qty: a.qty + b.qty, kotor: a.kotor + b.kotor, potongan: a.potongan + b.potongan, bersih: a.bersih + b.bersih, hpp: a.hpp + b.hpp }), { kunci: '', nama: kelompok === 'menu' ? '' : 'Jumlah', kategori: kelompok === 'menu' ? 'Jumlah' : '', qty: 0, kotor: 0, potongan: 0, bersih: 0, kontribusi: hasil.length ? 100 : 0, hpp: 0, hppPorsi: 0, margin: 0, marginPersen: null } as BarisMenu)
   Object.assign(jumlah, margin(jumlah.bersih, jumlah.hpp, jumlah.qty))
