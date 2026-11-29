@@ -18,3 +18,4 @@ Pelaksana sementara (keputusan pemilik 27 November 2026, kuota Antigravity habis
 | 009 | Merge PR #2 ke admin-member-kasir | menunggu keputusan | 003 dan pemilik | Pemilik atau Claude | tugas/009-merge-pr2.md | tidak ada | belum |
 | 010 | Pilihan tambahan (add-on) pada menu | LULUS | tidak ada | Subagen Claude | tugas/010-addon-menu.md | laporan/010-addon-menu.md | audit/010-addon-menu-putaran-2.md |
 | 011 | Logo stiker di navbar situs dan logo kotak hijau resmi | LULUS | tidak ada | Subagen Claude | tugas/011-logo-stiker-kotak.md | laporan/011-logo-stiker-kotak.md | audit/011-logo-stiker-kotak-putaran-1.md |
+| 012 | Rilis add-on, logo admin, dan logo situs publik | LULUS, uji asap menunggu pemilik | 010 dan 011 | Claude dengan izin pemilik | tidak ada (izin pemilik 29 November) | laporan/012-rilis-addon-logo.md | tidak ada |
