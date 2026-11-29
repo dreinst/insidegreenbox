@@ -46,7 +46,7 @@ export default async function DaftarResep({ searchParams }: { searchParams: Prom
   )
   return (
     <>
-      <KepalaHalaman judul="Resep dan BOM" keterangan="Resep menu memotong bahan saat menu terjual. BOM assembly mengolah bahan menjadi produk setengah jadi lewat dokumen produksi.">
+      <KepalaHalaman judul="Resep dan BOM" keterangan="Resep menu memotong bahan saat menu terjual. Resep pilihan memotong bahan saat pilihan tambahan menu terjual. BOM assembly mengolah bahan menjadi produk setengah jadi lewat dokumen produksi.">
         {bolehTambah ? (
           <>
             <Link href="/resep/baru?jenis=menu" className="btn">
