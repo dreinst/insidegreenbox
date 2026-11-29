@@ -197,3 +197,47 @@ Catatan untuk keputusan:
   Paket pilihan susu yang tidak diimpor (2): paket ESB 13: Fresh Milk, Distilled Milk Blend, Cashew Milk, Lactose Free Milk; paket ESB 11: Fresh Milk, Distilled Milk Blend, Cashew Milk, Lactose Free Milk
   Menu dengan harga TAKEAWAY atau ESB ORDER berbeda dari DINE IN (117, hanya DINE IN yang diimpor):
 ```
+
+## Putaran 2
+
+Status: SELESAI | Tanggal: 29 November 2026 | Cabang: `ag/007-impor-esb` | Commit terakhir: `82490a1` (sudah di-push: tidak)
+
+### Jawaban per temuan audit putaran 1
+1. Padanan `GR` = `gram`, `ML` = `mililiter`, `KG` = `kilogram`, `LITER` = `liter`, `PCS` = `pcs` (`PADANAN_SATUAN`, `kanonSatuan`, `petaSatuan` di `rencana.ts`, dipakai juga di `terapkan.ts`). Satuan dicari menurut nama persis dulu, lalu padanan. Satuan dasar bahan lama dipertahankan: resep ESB kini memakai `BHN-ES` (gram) di 15 formula, `BHN-WHIP` (mililiter) di 21, `BHN-KENTANG` (gram) di 2, `BHN-GULA` (gram) di 1. KONTRAK butir 165 diperbarui. Dua tes baru (16 tes di berkas ini).
+2. `produk.json` dicek sebelum mulai: 180 produk, 0 tabel satuan kosong. Keempat produk masuk (`Produk: 4 baru`).
+3. 190 formula: 141 dari putaran 1 dan 49 baru, 0 gagal. Tidak ada formula yang masih gagal.
+
+### Sebelum dan sesudah
+| Hal | Putaran 1 | Putaran 2 |
+|---|---|---|
+| Produk ESB (kode `ESB-`) | 171, 4 gagal | 175, 0 gagal (5 lainnya bahan lama yang dipakai ulang) |
+| Formula sebagai BOM | 141, 49 gagal | 190, 0 gagal |
+| Menu ESB tanpa resep ESB | 31 | 0 dari yang punya resep di ESB; 19 menu memang tanpa resep di ESB |
+| Harga menu | tidak berubah | tidak berubah (`menu_price_history` 0 baris) |
+
+### Hasil kriteria terima yang diulang
+| No | Hasil | Bukti |
+|---|---|---|
+| K1 | LULUS | `npm run lint; echo rc=$?`: `lint rc=0`. `npx tsc --noEmit; echo rc=$?`: `tsc rc=0`, tanpa galat. `lockf -k /tmp/greenbox-berat.lock npm test; echo rc=$?`: `ℹ tests 335 ℹ suites 121 ℹ pass 335 ℹ fail 0 ℹ cancelled 0`, `npm test rc=0`. `lockf -k /tmp/greenbox-berat.lock npm run build; echo rc=$?`: `✓ Compiled successfully in 6.9s`, `✓ Generating static pages using 9 workers (125/125)`, `build rc=0`. |
+| K2 | LULUS | Mode baca: `Satuan: 0 baru, 80 dilewati` / `Produk: 4 baru, 0 diperbarui, 176 dilewati, 0 gagal` / `Resep (BOM): 49 baru, 0 diperbarui, 141 dilewati, 0 gagal (baru: 40 menu, 9 assembly)` / `Menu: 0 baru, 31 diperbarui, 109 dilewati, 3 gagal` / `Paket set: 0 baru, 0 diperbarui, 5 dilewati, 0 gagal` / `Pemasok: 0 baru, 0 diperbarui, 30 dilewati, 0 gagal`. 31 menu diperbarui hanya resepnya, contoh `Beef Sandwich: harga tetap Rp 53.000, resep (tanpa resep) menjadi BEEF SANDWICH`, `Red Box: harga tetap Rp 38.000, resep Resep Red Box menjadi RED BOX`. 3 menu gagal tetap Classic Beans, Fresh Milk, Fruity Beans (tanpa harga DINE IN, diterima audit). |
+| K3 | LULUS | `--terapkan`: `produk: 4 baru`, `resep: 49 baru`, `menu: 0 baru, 31 diperbarui`, jenis lain `0 baru, 0 diperbarui`. `--terapkan` kedua: semua jenis `0 baru, 0 diperbarui`; `Resep (BOM): 0 baru, 0 diperbarui, 190 dilewati, 0 gagal`. Rencana mode baca sama dengan rencana jalan pertama (`diff` kosong). |
+| K4 | LULUS | `docker exec greenbox-pg-dev psql -U greenbox -d greenbox_agy_007`: `produk \| 203 \| 175`, `bom \| 230 \| 190 \| 43` (total, formula ESB, assembly), `menu \| 160 \| 150`, `menu_set \| 6`, `pemasok SUP-ESB \| 30`, `unit \| 85`. Audit baru: `Impor master ESB produk: 4 baru, 0 diperbarui, 176 dilewati, 0 gagal`, `Impor master ESB resep: 49 baru, 0 diperbarui, 141 dilewati, 0 gagal`, `Impor master ESB menu: 0 baru, 31 diperbarui, 109 dilewati, 3 gagal`. |
+| K5 | LULUS | `npm run -s jurnal:bentuk-ulang`: `Semua dokumen sudah punya jurnal. Tidak ada yang dibentuk.` / `Persediaan di buku Rp 3.386.060, nilai stok Rp 3.386.060: cocok.` / `Piutang usaha ... cocok.` / `Hutang usaha ... cocok.`, rc=0. |
+| K6 | LULUS | `E2E_DB=greenbox_agy_007_e2e E2E_PORT=3307 E2E_BERKAS="stok.mjs produksi.mjs" lockf -k /tmp/greenbox-berat.lock npm run e2e; echo rc=$?`: `Ringkasan stok: 141 lulus, 0 gagal`, `Ringkasan produksi: 130 lulus, 0 gagal`, `e2e rc=0`. |
+| K7 | LULUS | Skrip sementara `/tmp/ag007-klik/klik-007b.mjs`, `Ringkas: 12 lulus, 0 gagal`. Menu Iced White Classic (resep `ICED WHITE CLASSIC` gagal di putaran 1, masuk di putaran 2). Resep: `[{"name":"Es batu","qty":"100.000"},{"name":"Fresh Milk","qty":"125.000"},{"name":"WIP ESPRESSO CLASSIC 25","qty":"40.000"}]`. Jual lewat klik, meja 2, QRIS: `{"no":"GB-2611-0002","subtotal":"35000","tax":"3500","svc":"0","total":"38500"}`. `stock_ledger`: `[{"name":"Es batu","qty":"-100.000","satuan":"gram"},{"name":"Fresh Milk","qty":"-125.000","satuan":"ML"},{"name":"WIP ESPRESSO CLASSIC 25","qty":"-40.000","satuan":"ML"}]`. Struk: `Subtotal Rp 35.000 Pajak 10% Rp 3.500 Total Rp 38.500 QRIS Rp 38.500`, kata Pajak sekali. K5 diulang sesudahnya: `Persediaan di buku Rp 3.385.760, nilai stok Rp 3.385.760: cocok.`, rc=0. |
+| K9 | LULUS | `git diff --stat aab4324..HEAD`: `16 files changed, 2291 insertions(+)`. `git log -p aab4324..HEAD \| grep '^+' \| grep -i -c -F -f <daftar 30 nama pemasok>`: `0`. `git grep -i -w -F -f <daftar> HEAD -- <berkas yang berubah>`: `0`. Fixture tetap karangan. |
+| K10 | LULUS | `git log --format='%an <%ae> %s' aab4324..HEAD`: dua commit `dreinst <asteinec@gmail.com>` (`82490a1 Padanan satuan ...`, `fdf40c3 Pengimpor master ESB ...`). `grep -ci co-authored`: `0`. `cek-tulisan.py` atas berkas yang berubah dan laporan: `temuan: 0 \| TULISAN LOLOS`. |
+
+### Potret yang dibuka
+- `ag-007/sistem/tests/potret/007/p2-struk-1440.png`: struk GB-2611-0002, satu baris Pajak 10% Rp 3.500, total Rp 38.500.
+- `p2-kartu-es-batu-1440.png` dan `p2-kartu-es-batu-390.png`: Es batu (BHN-ES) keluar -100 g oleh GB-2611-0002, saldo 21.900 g, tanpa terpotong atau tumpang tindih.
+- `p2-kasir-keranjang-1440.png`: tidak kubuka (sama dengan putaran 1, totalnya dicek lewat teks tombol `Bayar Rp 38.500`).
+
+### Penolakan penjaga
+- Tidak ada. Container `greenbox-pg-dev` kudapati mati (Exited 255 sejak sekitar 16 jam, kemungkinan Docker dimulai ulang) sehingga tes pertama gagal `ECONNREFUSED 127.0.0.1:55441`. Aku menyalakannya dengan `docker start greenbox-pg-dev` (tidak menghentikan atau menghapus apa pun); data `greenbox_agy_007` utuh (171 produk ESB sebelum putaran 2). Tes diulang dan lulus.
+
+### Harapan uji yang diubah (AGENTS 7.5)
+- Fixture tes kini punya bahan lama `Susu Tiruan` bersatuan `mililiter`, sehingga harapan berubah: satuan baru tidak lagi memuat `GR` dan `ML` (menjadi "sudah ada sebagai gram" dan "sudah ada sebagai mililiter"), produk baru 4 (bukan 5), satuan dasar Biji Kopi Tiruan dan BOM WIP SIRUP `gram` (bukan `GR`). Alasannya perubahan aturan 1, bukan kode yang disesuaikan ke tes.
+
+### Belum dicek
+- Impor ke salinan produksi (dilarang). Di basis data baru, `GR` dan `ML` tidak akan dibuat; di `greenbox_agy_007` keduanya tetap ada dari putaran 1 dan tetap dipakai 171 produk lama.
