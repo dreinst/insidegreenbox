@@ -90,8 +90,8 @@ section { position: relative; overflow: hidden }
 [id] { scroll-margin-top: 84px }
 header { position: relative; display: flex; align-items: center; justify-content: space-between; height: 96px; transition: height .25s var(--ease) }
 .solid header { height: 72px }
-.logo { display: flex; align-items: center; gap: 10px; font-family: 'Unbounded'; font-weight: 800; font-size: 19px; letter-spacing: -.01em }
-.logo i { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(150deg, var(--green-hi), var(--green) 55%); box-shadow: inset 0 -3px 0 var(--green-lo), inset 0 2px 0 rgba(255, 255, 255, .5), 0 6px 10px -4px rgba(20, 22, 18, .28) }
+.logo { display: flex; align-items: center }
+.logo img { display: block; height: 44px; width: auto }
 nav { display: flex; gap: 6px; align-items: center }
 header nav a { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 16px; transition: background .2s }
 header nav a:hover { background: #ffffff8c }
@@ -273,8 +273,7 @@ header nav a[aria-current] { background: #fff; border-bottom: 3px solid var(--gr
 
 footer { position: relative; background: var(--ink); color: var(--paper2); border-radius: 10px 10px 0 0; padding: 64px 0 44px }
 footer .wrap { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px }
-footer .logo { font-size: 24px }
-footer .logo i { width: 34px; height: 34px }
+footer .logo img { height: 56px }
 footer .hand { margin-top: 14px; font-size: 24px; color: var(--green-soft) }
 footer .links { display: flex; gap: 28px; font-size: 15px; color: #B9BCB4 }
 
@@ -414,7 +413,7 @@ footer .links { display: flex; gap: 28px; font-size: 15px; color: #B9BCB4 }
   header, .hbar { height: 68px }
   .solid header { height: 60px }
   [id], .panel, .cloudp, .rtdp { scroll-margin-top: 70px }
-  .logo { font-size: 17px } .logo i { width: 24px; height: 24px }
+  .logo img { height: 34px }
   .head-cta { display: none }
   .menu-toggle { display: inline-flex; width: 46px; height: 46px; padding: 0; border-bottom-width: 4px }
   .menu-toggle svg { width: 22px; height: 22px }
@@ -559,7 +558,7 @@ footer .links { display: flex; gap: 28px; font-size: 15px; color: #B9BCB4 }
 
   footer { padding: 36px 0 28px }
   footer .wrap { display: block }
-  footer .logo { font-size: 17px } footer .logo i { width: 24px; height: 24px }
+  footer .logo img { height: 44px }
   footer .hand { margin-top: 10px; font-size: 20px }
   footer .links { flex-wrap: wrap; gap: 10px 20px; margin-top: 20px; font-size: 13px }
 

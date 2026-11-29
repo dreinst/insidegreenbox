@@ -29,9 +29,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 
 /* Logo */
 .logo { display: inline-flex; align-items: center; gap: 10px; color: inherit }
-.logo-kotak { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; border-radius: 8px; font-family: var(--f-judul); font-weight: 800; font-size: 18px; color: var(--ink); background: linear-gradient(160deg, var(--green-hi), var(--green) 60%); border-bottom: 3px solid var(--green-lo); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5) }
+.logo-kotak { display: block; width: 34px; height: auto; flex: none }
 .logo-teks { font-family: var(--f-judul); font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1 }
-.logo.kecil .logo-kotak { width: 28px; height: 28px; font-size: 15px }
+.logo.kecil .logo-kotak { width: 28px }
 .logo.kecil .logo-teks { font-size: 15px }
 
 /* Tombol */
