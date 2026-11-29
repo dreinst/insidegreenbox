@@ -58,6 +58,13 @@ export function IsiStruk({ j }: { j: Jual }) {
           <li key={l.id}>
             <span>
               {l.qty} x {l.name}
+              {/* Pilihan tambahan di bawah nama menu; harga baris sudah termasuk tambahannya (KONTRAK 11 butir 176). */}
+              {l.options.map((o) => (
+                <small key={o.id} className="struk-pilihan">
+                  + {o.name}
+                  {o.priceAdd > 0n ? ` (${rupiah(o.priceAdd)})` : ''}
+                </small>
+              ))}
               {l.note ? <small>{l.note}</small> : null}
             </span>
             <b>{l.promoGift ? 'Gratis' : rupiah(l.price * BigInt(l.qty))}</b>

@@ -6,6 +6,7 @@ import { rupiah } from '@/lib/hitung-kasir'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
 import { ambilPenjualan } from '@/lib/penjualan'
+import { grupKasir } from '@/lib/pilihan'
 import { promoBerlaku } from '@/lib/promo'
 import { shiftTerbuka } from '@/lib/shift'
 import { cariMemberAksi, simpanPenjualanAksi } from './aksi'
@@ -61,6 +62,11 @@ export default async function HalamanKasir({ searchParams }: { searchParams: Pro
     promoBerlaku(db),
   ])
   const bolehJual = punyaIzin(p.izin, 'kasir.layar', 'T')
+  // Grup pilihan tambahan aktif per menu (KONTRAK 11 butir 175). bomId hanya untuk server, jadi tidak dikirim ke layar.
+  const grup = await grupKasir(
+    db,
+    menu.map((m) => m.id),
+  )
 
   return (
     <>
@@ -86,7 +92,7 @@ export default async function HalamanKasir({ searchParams }: { searchParams: Pro
         <LayarKasir
           key={baru?.id ?? 'baru'}
           kategori={kategori}
-          menu={menu.map((m) => ({ ...m, price: Number(m.price) }))}
+          menu={menu.map((m) => ({ ...m, price: Number(m.price), grup: (grup.get(m.id) ?? []).map((g) => ({ ...g, pilihan: g.pilihan.map((o) => ({ id: o.id, nama: o.nama, tambah: o.tambah, bawaan: o.bawaan })) })) }))}
           paket={paket.map((p) => ({ id: p.id, name: p.name, price: Number(p.price), normalPrice: Number(p.normalPrice), minuman: p.drinkItem.name }))}
           metode={metode.map((m) => ({ id: m.id, name: m.name, tunai: m.kind === 'tunai' }))}
           biaya={{ pajak: Number(lokasi.branch.taxPct), service: Number(lokasi.branch.servicePct) }}
