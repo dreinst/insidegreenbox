@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { jalankanAksi } from '@/lib/izin'
 import { GalatAturan } from '@/lib/aksi'
 import { bacaPilihanFoto, tambahKategori, tambahMenu, tambahPaket, terapkanHargaMassal, ubahKategori, ubahMenu, ubahPaket, ubahStatusKategori, ubahStatusMenu, ubahStatusPaket } from '@/lib/menu'
+import { tambahGrup, tambahPilihan, ubahGrup, ubahPilihan, ubahStatusGrup, ubahStatusPilihan } from '@/lib/pilihan'
 import { konteksPermintaan } from '@/lib/sesi'
 
 const data = (fd: FormData) => Object.fromEntries([...fd.entries()].filter(([k]) => !k.startsWith('$')))
@@ -89,5 +90,61 @@ export async function hargaMassalAksi(sebelum: HasilAksi, fd: FormData) {
     await terapkanHargaMassal(db, await konteksPermintaan(p), p, d)
     revalidatePath('/menu', 'layout')
     redirect('/menu/riwayat?pesan=harga')
+  })
+}
+
+// ===== Pilihan tambahan menu (KONTRAK 11 butir 172) =====
+// Semua memakai Ubah menu.menu. Sesudah simpan, layar kasir ikut dimuat ulang supaya dialog pilihannya memakai isi baru.
+const segarkanPilihan = () => {
+  revalidatePath('/menu', 'layout')
+  revalidatePath('/kasir')
+}
+const jalurGrup = (menuId: number, grupId: number) => `/menu/${menuId}/pilihan/${grupId}`
+
+export async function tambahGrupAksi(menuId: number, sebelum: HasilAksi, fd: FormData) {
+  return jalankanAksi(sebelum, fd, 'menu.menu', 'U', async (p) => {
+    const g = await tambahGrup(db, await konteksPermintaan(p), p, menuId, data(fd))
+    segarkanPilihan()
+    redirect(`${jalurGrup(menuId, g.id)}?pesan=dibuat`)
+  })
+}
+
+export async function ubahGrupAksi(menuId: number, grupId: number, sebelum: HasilAksi, fd: FormData) {
+  return jalankanAksi(sebelum, fd, 'menu.menu', 'U', async (p) => {
+    const { berubah } = await ubahGrup(db, await konteksPermintaan(p), p, grupId, data(fd))
+    segarkanPilihan()
+    redirect(`${jalurGrup(menuId, grupId)}?pesan=${berubah ? 'tersimpan' : 'tetap'}`)
+  })
+}
+
+export async function statusGrupAksi(menuId: number, grupId: number, aktif: boolean, sebelum: HasilAksi, fd: FormData) {
+  return jalankanAksi(sebelum, fd, 'menu.menu', 'U', async (p) => {
+    await ubahStatusGrup(db, await konteksPermintaan(p), p, grupId, aktif)
+    segarkanPilihan()
+    redirect(`${jalurGrup(menuId, grupId)}?pesan=${aktif ? 'aktif' : 'nonaktif'}`)
+  })
+}
+
+export async function tambahPilihanAksi(menuId: number, grupId: number, sebelum: HasilAksi, fd: FormData) {
+  return jalankanAksi(sebelum, fd, 'menu.menu', 'U', async (p) => {
+    await tambahPilihan(db, await konteksPermintaan(p), p, grupId, data(fd))
+    segarkanPilihan()
+    redirect(`${jalurGrup(menuId, grupId)}?pesan=dibuat`)
+  })
+}
+
+export async function ubahPilihanAksi(menuId: number, grupId: number, pilihanId: number, sebelum: HasilAksi, fd: FormData) {
+  return jalankanAksi(sebelum, fd, 'menu.menu', 'U', async (p) => {
+    const { berubah } = await ubahPilihan(db, await konteksPermintaan(p), p, pilihanId, data(fd))
+    segarkanPilihan()
+    redirect(`${jalurGrup(menuId, grupId)}?pesan=${berubah ? 'tersimpan' : 'tetap'}`)
+  })
+}
+
+export async function statusPilihanAksi(menuId: number, grupId: number, pilihanId: number, aktif: boolean, sebelum: HasilAksi, fd: FormData) {
+  return jalankanAksi(sebelum, fd, 'menu.menu', 'U', async (p) => {
+    await ubahStatusPilihan(db, await konteksPermintaan(p), p, pilihanId, aktif)
+    segarkanPilihan()
+    redirect(`${jalurGrup(menuId, grupId)}?pesan=${aktif ? 'aktif' : 'nonaktif'}`)
   })
 }

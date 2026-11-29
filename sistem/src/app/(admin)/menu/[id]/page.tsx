@@ -9,9 +9,10 @@ import { daftarFotoSitus } from '@/lib/foto'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
 import { formatRupiah } from '@/lib/master'
+import { aturanGrup, grupMenu, teksTambahan } from '@/lib/pilihan'
 import { formatWaktu } from '@/lib/waktu'
-import { statusMenuAksi, ubahMenuAksi } from '../aksi'
-import { medanMenu } from '../medan'
+import { statusMenuAksi, tambahGrupAksi, ubahMenuAksi } from '../aksi'
+import { medanGrup, medanMenu } from '../medan'
 
 export const metadata: Metadata = { title: 'Menu' }
 
@@ -21,9 +22,10 @@ export default async function RincianMenu({ params, searchParams }: { params: Pr
   if (!Number.isInteger(id) || id <= 0) notFound()
   const [m, { pesan }, foto] = await Promise.all([db.menuItem.findUnique({ where: { id }, include: { categoryRef: true } }), searchParams, daftarFotoSitus()])
   if (!m) notFound()
-  const [kategori, harga] = await Promise.all([
+  const [kategori, harga, grup] = await Promise.all([
     db.menuCategory.findMany({ where: { OR: [{ active: true }, { code: m.category }] }, orderBy: [{ sort: 'asc' }, { name: 'asc' }] }),
     db.menuPriceHistory.findMany({ where: { menuItemId: id }, include: { batch: true }, orderBy: { id: 'desc' }, take: 8 }),
+    grupMenu(db, id),
   ])
   const bolehUbah = punyaIzin(p.izin, 'menu.menu', 'U')
   return (
@@ -112,6 +114,64 @@ export default async function RincianMenu({ params, searchParams }: { params: Pr
           ) : (
             <p className="redup">Harga belum pernah diubah sejak menu dibuat.</p>
           )}
+        </section>
+
+        <section className="kartu lebar" aria-labelledby="j-pilihan">
+          <h2 id="j-pilihan">Pilihan</h2>
+          <p className="redup">
+            Pilihan tambahan seperti jenis susu atau extra shot. Menu yang punya grup aktif membuka dialog pilihan di layar kasir. Tambahan harga masuk ke harga baris, dan resep pilihan dipotong bersama resep menu.
+          </p>
+          {grup.length ? (
+            <table className="tabel">
+              <thead>
+                <tr>
+                  <th scope="col">Grup</th>
+                  <th scope="col">Aturan</th>
+                  <th scope="col">Pilihan aktif</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">
+                    <span className="sr">Tindakan</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {grup.map((g) => {
+                  const aktif = g.options.filter((o) => o.active)
+                  return (
+                    <tr key={g.id}>
+                      <td data-label="Grup">
+                        <Link href={`/menu/${m.id}/pilihan/${g.id}`} className="tebal">
+                          {g.name}
+                        </Link>
+                      </td>
+                      <td data-label="Aturan">{aturanGrup(g)}</td>
+                      <td data-label="Pilihan aktif">
+                        {aktif.length ? (
+                          aktif.map((o) => `${o.name}${o.isDefault ? ' (bawaan)' : ''} ${teksTambahan(o.priceAdd)}`).join(', ')
+                        ) : (
+                          <span className="redup">Belum ada pilihan aktif, grup ini tidak tampil di kasir.</span>
+                        )}
+                      </td>
+                      <td data-label="Status">
+                        <Lencana aktif={g.active} />
+                      </td>
+                      <td className="sel-aksi">
+                        <Link href={`/menu/${m.id}/pilihan/${g.id}`}>{bolehUbah ? 'Atur' : 'Lihat'}</Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <p className="kosong">Menu ini belum punya pilihan tambahan.</p>
+          )}
+          {bolehUbah ? (
+            <>
+              <h3 className="pilihan-sub">Tambah grup pilihan</h3>
+              <FormMaster aksi={tambahGrupAksi.bind(null, m.id)} medan={medanGrup()} tombol="Tambah grup" />
+            </>
+          ) : null}
         </section>
       </div>
     </>

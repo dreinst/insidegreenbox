@@ -102,6 +102,8 @@ export const NAMA_PERISTIWA: Record<string, string> = {
   'menu.ubah': 'Ubah menu',
   'menu.aktifkan': 'Aktifkan menu',
   'menu.nonaktifkan': 'Nonaktifkan menu',
+  // KONTRAK 11 butir 172: grup dan pilihan tambahan menu.
+  'menu.pilihan': 'Ubah pilihan tambahan menu',
   'harga.massal': 'Ubah harga massal',
   'paket.tambah': 'Tambah paket set',
   'paket.ubah': 'Ubah paket set',

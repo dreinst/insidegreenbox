@@ -8,13 +8,14 @@ import { GalatAturan } from './aksi'
 import { balikJurnalPenjualan, jurnalPenjualan } from './akuntansi/dokumen'
 import { catatAudit, type Konteks } from './audit'
 import type { Db, DbAtauTx } from './db'
-import { bagiBayar, hitungKeranjang, namaPromo, rupiah, type JenisBaris } from './hitung-kasir'
+import { bagiBayar, hargaDenganPilihan, hitungKeranjang, namaPromo, periksaPilihan, rupiah, type JenisBaris } from './hitung-kasir'
 import { isOwner, pastikanIzin, punyaIzin, saklarNyala, type Pengguna } from './izin-inti'
 import { setaraOwner } from './katalog'
 import { catatKunjungan, potonganMember, tingkatUntuk } from './member'
 import { ambilNomor } from './nomor'
 import { periksaPenyetujuVoid } from './pin'
 import { promoBerlaku } from './promo'
+import { bawaanWajib, grupKasir } from './pilihan'
 import { pemakaianJual } from './produksi/resep'
 import { hariIni } from './stok/dokumen'
 import { balikDokumen, catatGerak } from './stok/mesin'
@@ -35,8 +36,11 @@ const skemaBaris = z
     menuSetId: bulat('Paket tidak sah.', 1, 2_000_000_000).optional(),
     qty: bulat('Qty 1 sampai 999.', 1, 999),
     catatan: z.string().trim().max(80, 'Catatan baris paling panjang 80 huruf.').default(''),
+    // Pilihan tambahan menu (KONTRAK 11 butir 173): id menu_option yang dipilih kasir untuk baris ini.
+    pilihan: z.array(bulat('Pilihan tidak sah.', 1, 2_000_000_000)).max(25, 'Paling banyak 25 pilihan per baris.').default([]),
   })
   .refine((b) => (b.menuItemId === undefined) !== (b.menuSetId === undefined), { message: 'Baris harus berisi satu menu atau satu paket.' })
+  .refine((b) => !b.menuSetId || !b.pilihan.length, { message: 'Paket set tidak memakai pilihan tambahan.' })
 
 export const skemaJual = z
   .object({
@@ -72,7 +76,10 @@ export async function cariMember(db: DbAtauTx, wa: string) {
   return { id: m.id, name: m.name, ...(await potonganSaatIni(db, m)) }
 }
 
-type BarisJual = { jenis: JenisBaris; menuItemId: number; menuSetId: number | null; drinkId: number | null; name: string; category: string; harga: bigint; qty: number; catatan: string; hadiah?: boolean }
+type PilihanJual = { id: number; nama: string; tambah: bigint; bomId: number | null }
+// harga = harga satuan sesudah tambahan harga pilihan (KONTRAK 11 butir 173). bawaan = pilihan bawaan grup wajib yang
+// resepnya ikut dipotong pada baris paket dan hadiah tanpa disimpan sebagai pilihan dan tanpa mengubah harga (butir 179).
+type BarisJual = { jenis: JenisBaris; menuItemId: number; menuSetId: number | null; drinkId: number | null; name: string; category: string; harga: bigint; qty: number; catatan: string; hadiah?: boolean; pilihan: PilihanJual[]; bawaan?: { nama: string; bomId: number | null }[] }
 
 // Kode kategori yang disimpan di sale_line.category untuk baris paket (bukan kode menu_category).
 export const KATEGORI_PAKET = 'paket'
@@ -90,13 +97,21 @@ async function susunBaris(tx: DbAtauTx, baris: z.infer<typeof skemaJual>['baris'
   if (paket.length !== idPaket.length) throw new GalatAturan('Ada paket yang sudah tidak aktif. Muat ulang layar kasir.')
   const perMenu = new Map(menu.map((m) => [m.id, m]))
   const perPaket = new Map(paket.map((p) => [p.id, p]))
+  // Grup aktif dengan pilihan aktif dibaca ulang di transaksi simpan. Grup wajib yang kosong ditolak di sini walau layar
+  // kasir sudah memeriksanya (KONTRAK 11 butir 175).
+  const grup = await grupKasir(tx, idMenu)
   return baris.map((b) => {
     if (b.menuSetId) {
       const p = perPaket.get(b.menuSetId)!
-      return { jenis: 'paket', menuItemId: p.mainItemId, menuSetId: p.id, drinkId: p.drinkItemId, name: `Paket ${p.name}`, category: KATEGORI_PAKET, harga: p.price, qty: b.qty, catatan: b.catatan }
+      return { jenis: 'paket', menuItemId: p.mainItemId, menuSetId: p.id, drinkId: p.drinkItemId, name: `Paket ${p.name}`, category: KATEGORI_PAKET, harga: p.price, qty: b.qty, catatan: b.catatan, pilihan: [] }
     }
     const m = perMenu.get(b.menuItemId!)!
-    return { jenis: 'menu', menuItemId: m.id, menuSetId: null, drinkId: null, name: m.name, category: m.category, harga: m.price, qty: b.qty, catatan: b.catatan }
+    const g = grup.get(m.id) ?? []
+    const cek = periksaPilihan(m.name, g, b.pilihan)
+    if (!cek.ok) throw new GalatAturan(cek.pesan)
+    const bom = new Map(g.flatMap((x) => x.pilihan.map((o) => [o.id, o.bomId] as const)))
+    const pilihan = cek.pilihan.map((o) => ({ id: o.id, nama: o.nama, tambah: BigInt(o.tambah), bomId: bom.get(o.id) ?? null }))
+    return { jenis: 'menu', menuItemId: m.id, menuSetId: null, drinkId: null, name: m.name, category: m.category, harga: BigInt(hargaDenganPilihan(Number(m.price), cek.pilihan)), qty: b.qty, catatan: b.catatan, pilihan }
   })
 }
 
@@ -142,7 +157,15 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
     // Promo hadiah: satu baris menu gratis yang tetap memotong stok resep dan ber-HPP.
     if (t.hadiah) {
       const m = await tx.menuItem.findUniqueOrThrow({ where: { id: t.hadiah.menuItemId }, select: { id: true, name: true, category: true } })
-      baris.push({ jenis: 'menu', menuItemId: m.id, menuSetId: null, drinkId: null, name: m.name, category: m.category, harga: 0n, qty: 1, catatan: `Hadiah ${t.promo!.nama}`, hadiah: true })
+      baris.push({ jenis: 'menu', menuItemId: m.id, menuSetId: null, drinkId: null, name: m.name, category: m.category, harga: 0n, qty: 1, catatan: `Hadiah ${t.promo!.nama}`, hadiah: true, pilihan: [] })
+    }
+
+    // Baris paket set dan hadiah promo memotong resep pilihan bawaan grup wajib menunya (KONTRAK 11 butir 179).
+    const menuBaris = (b: BarisJual) => (b.drinkId ? [b.menuItemId, b.drinkId] : [b.menuItemId])
+    const tanpaPilihan = baris.filter((b) => b.jenis === 'paket' || b.hadiah)
+    if (tanpaPilihan.length) {
+      const grupBawaan = await grupKasir(tx, [...new Set(tanpaPilihan.flatMap(menuBaris))])
+      for (const b of tanpaPilihan) b.bawaan = menuBaris(b).flatMap((id) => bawaanWajib(grupBawaan.get(id) ?? []).map((o) => ({ nama: o.nama, bomId: o.bomId })))
     }
 
     const idMetode = [...new Set(d.bayar.map((b) => b.metodeId))]
@@ -180,7 +203,20 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
         taxPct: biaya.pajak,
         createdBy: aktor.id,
         saleLines: {
-          create: baris.map((b) => ({ menuItemId: b.menuItemId, menuSetId: b.menuSetId, drinkId: b.drinkId, qty: b.qty, price: b.harga, note: b.catatan, hpp: 0n, name: b.name, category: b.category, promoGift: !!b.hadiah })),
+          create: baris.map((b) => ({
+            menuItemId: b.menuItemId,
+            menuSetId: b.menuSetId,
+            drinkId: b.drinkId,
+            qty: b.qty,
+            price: b.harga,
+            note: b.catatan,
+            hpp: 0n,
+            name: b.name,
+            category: b.category,
+            promoGift: !!b.hadiah,
+            // Salinan nama dan tambahan harga saat dijual, supaya struk lama tidak ikut berubah (KONTRAK 11 butir 173).
+            ...(b.pilihan.length ? { options: { create: b.pilihan.map((o) => ({ menuOptionId: o.id, name: o.nama, priceAdd: o.tambah })) } } : {}),
+          })),
         },
         salePayments: { create: bagi.baris.map((b) => ({ paymentMethodId: b.metodeId, amount: BigInt(b.amount), paid: BigInt(b.paid), change: BigInt(b.change) })) },
       },
@@ -215,7 +251,16 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
         jurnal: jurnal?.no ?? null,
         ...(stok.tanpaResep.length ? { tanpaResep: stok.tanpaResep } : {}),
         ...(stok.minus.length ? { stokMinus: stok.minus } : {}),
-        baris: baris.map((b) => ({ menu: b.name, ...(b.menuSetId ? { paketId: b.menuSetId } : {}), ...(b.hadiah ? { hadiah: true } : {}), qty: b.qty, harga: b.harga, catatan: b.catatan })),
+        baris: baris.map((b) => ({
+          menu: b.name,
+          ...(b.menuSetId ? { paketId: b.menuSetId } : {}),
+          ...(b.hadiah ? { hadiah: true } : {}),
+          ...(b.pilihan.length ? { pilihan: b.pilihan.map((o) => ({ id: o.id, nama: o.nama, tambah: o.tambah })) } : {}),
+          ...(b.bawaan?.length ? { pilihanBawaan: b.bawaan.map((o) => o.nama) } : {}),
+          qty: b.qty,
+          harga: b.harga,
+          catatan: b.catatan,
+        })),
         bayar: bagi.baris.map((b) => ({ metode: perMetode.get(b.metodeId)!.name, amount: b.amount, paid: b.paid, change: b.change })),
       },
     })
@@ -230,7 +275,7 @@ async function potongStokJual(tx: Prisma.TransactionClient, aktor: Aktor, jual: 
   const idBaris = await tx.saleLine.findMany({ where: { saleId: jual.id }, select: { id: true }, orderBy: { id: 'asc' } })
   const { pakai, tanpaResep } = await pemakaianJual(
     tx,
-    baris.map((b, i) => ({ lineId: idBaris[i].id, menu: b.drinkId ? [b.menuItemId, b.drinkId] : [b.menuItemId], qty: b.qty })),
+    baris.map((b, i) => ({ lineId: idBaris[i].id, menu: b.drinkId ? [b.menuItemId, b.drinkId] : [b.menuItemId], qty: b.qty, bom: [...b.pilihan, ...(b.bawaan ?? [])].flatMap((o) => (o.bomId ? [o.bomId] : [])) })),
   )
   const gerak = pakai.length
     ? await catatGerak(
@@ -352,7 +397,7 @@ export async function ambilPenjualan(db: Db, aktor: Aktor, id: number) {
   const j = await db.sale.findUnique({
     where: { id },
     include: {
-      saleLines: { orderBy: { id: 'asc' } },
+      saleLines: { orderBy: { id: 'asc' }, include: { options: { orderBy: { id: 'asc' } } } },
       salePayments: { include: { paymentMethod: { select: { name: true, kind: true } } }, orderBy: { id: 'asc' } },
       member: { select: { name: true, wa: true } },
       shift: { select: { id: true, status: true, userId: true, user: { select: { name: true } }, location: { select: { name: true, branch: true } } } },

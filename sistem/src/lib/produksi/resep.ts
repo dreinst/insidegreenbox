@@ -15,7 +15,9 @@ export type Aktor = Pick<Pengguna, 'id' | 'izin' | 'saklar'>
 
 const MENU = 'stok.resep'
 
-export const JENIS_RESEP = { menu: 'Resep menu', assembly: 'BOM Assembly' } as const
+// pilihan: resep pilihan tambahan menu (KONTRAK 11 butir 178), tidak terikat ke menu atau produk hasil. Bahannya per porsi
+// dan dipotong bersama resep menu saat pilihan yang memakainya terjual.
+export const JENIS_RESEP = { menu: 'Resep menu', assembly: 'BOM Assembly', pilihan: 'Resep pilihan' } as const
 export type JenisResep = keyof typeof JENIS_RESEP
 
 export const BATAS_BAHAN = 60
@@ -39,6 +41,7 @@ const skemaToleransi = z
 
 export const skemaResepBaru = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('menu'), name: nama, menuItemId: idWajib('menu') }),
+  z.object({ kind: z.literal('pilihan'), name: nama }),
   z.object({
     kind: z.literal('assembly'),
     name: nama,
@@ -56,7 +59,7 @@ export const skemaUbahResep = z.object({
 
 export const skemaBahan = z.object({ productId: idWajib('bahan'), qty: skemaQty({ label: 'Qty' }), tolPct: skemaToleransi })
 
-const pesanJenis = (kind: string) => (kind === 'menu' ? 'resep menu' : 'BOM assembly')
+const pesanJenis = (kind: string) => (kind === 'menu' ? 'resep menu' : kind === 'pilihan' ? 'resep pilihan' : 'BOM assembly')
 
 // Resep yang sedang berlaku untuk sebuah menu: bom aktif yang ditunjuk menu_item.bom_id.
 async function resepAktifMenu(tx: DbAtauTx, menuItemId: number) {
@@ -76,12 +79,14 @@ export async function tambahResep(db: Db, k: Konteks, aktor: Aktor, masukan: unk
       if (!m) throw new GalatAturan('Menu tidak ditemukan.', 'menuItemId')
       if (await resepAktifMenu(tx, m.id)) throw new GalatAturan(`${m.name} sudah punya resep aktif. Ubah resep itu atau nonaktifkan dulu.`, 'menuItemId')
       sasaran = m.name
+    } else if (d.kind === 'pilihan') {
+      sasaran = 'pilihan tambahan menu'
     } else {
       const p = await tx.product.findUnique({ where: { id: d.productId } })
       if (!p || !p.active) throw new GalatAturan('Produk hasil tidak ditemukan atau nonaktif.', 'productId')
       sasaran = p.name
     }
-    const kode = await ambilNomor(tx, 'bom', d.kind === 'menu' ? 'RM' : 'BA', hariIni())
+    const kode = await ambilNomor(tx, 'bom', d.kind === 'menu' ? 'RM' : d.kind === 'pilihan' ? 'RP' : 'BA', hariIni())
     const hasilProduk = d.kind === 'assembly' ? await tx.product.findUniqueOrThrow({ where: { id: d.productId } }) : null
     const bom = await tx.bom.create({
       data: {
@@ -259,14 +264,14 @@ export async function daftarResep(db: Db, s: SaringResep) {
   const hal = sesuaiHalaman(s.hal)
   const q = s.q?.trim().slice(0, 60)
   const where = {
-    ...(s.jenis === 'menu' || s.jenis === 'assembly' ? { kind: s.jenis } : {}),
+    ...(s.jenis && s.jenis in JENIS_RESEP ? { kind: s.jenis } : {}),
     ...(s.status === 'aktif' ? { active: true } : s.status === 'nonaktif' ? { active: false } : {}),
     ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' as const } }, { code: { contains: q.toUpperCase() } }, { menuItems: { some: { name: { contains: q, mode: 'insensitive' as const } } } }] } : {}),
   }
   const [baris, total] = await Promise.all([
     db.bom.findMany({
       where,
-      include: { product: { include: { baseUnit: true } }, menuItems: { select: { id: true, name: true, price: true } }, bomLines: { select: { productId: true, qty: true } } },
+      include: { product: { include: { baseUnit: true } }, menuItems: { select: { id: true, name: true, price: true } }, _count: { select: { menuOptions: true } }, bomLines: { select: { productId: true, qty: true } } },
       orderBy: [{ active: 'desc' }, { kind: 'asc' }, { name: 'asc' }],
       skip: (hal - 1) * PER_HALAMAN,
       take: PER_HALAMAN,
@@ -283,6 +288,8 @@ export const muatResep = (db: Db, id: number) =>
       product: { include: { baseUnit: true } },
       unit: true,
       menuItems: { select: { id: true, name: true, price: true, active: true } },
+      // Pilihan tambahan yang memakai resep ini (KONTRAK 11 butir 178).
+      menuOptions: { select: { id: true, name: true, active: true, group: { select: { id: true, name: true, menuItem: { select: { id: true, name: true } } } } }, orderBy: { id: 'asc' }, take: 50 },
       bomLines: { include: { product: { include: { baseUnit: true } } }, orderBy: { id: 'asc' } },
     },
   })
@@ -318,8 +325,9 @@ export const pilihanBomAssembly = (db: DbAtauTx) =>
 // ===== Pemakaian bahan penjualan =====
 
 // Baris penjualan yang memotong stok: lineId = sale_line.id, menu = menu yang resepnya dipakai (menu biasa satu, paket set
-// dua: menu utama dan minuman saat dijual, KONTRAK 11 butir 27), qty = qty baris.
-export type BarisPakai = { lineId: number; menu: number[]; qty: number }
+// dua: menu utama dan minuman saat dijual, KONTRAK 11 butir 27), qty = qty baris. bom = resep pilihan tambahan yang dipilih
+// di baris itu (KONTRAK 11 butir 174), dipotong bersama resep menu.
+export type BarisPakai = { lineId: number; menu: number[]; qty: number; bom?: number[] }
 
 // Bahan yang dipakai tiap baris dari resep aktif menu-menunya. Bahan yang sama dalam satu baris digabung.
 // tanpaResep berisi menu yang tidak punya resep berlaku (penjualannya tetap jalan dengan HPP 0).
@@ -329,6 +337,9 @@ export async function pemakaianJual(tx: DbAtauTx, baris: BarisPakai[]) {
     ? await tx.menuItem.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, bom: { select: { active: true, bomLines: { select: { productId: true, qty: true }, orderBy: { id: 'asc' } } } } } })
     : []
   const perMenu = new Map(menu.map((m) => [m.id, m]))
+  const idBom = [...new Set(baris.flatMap((b) => b.bom ?? []))]
+  const bomPilihan = idBom.length ? await tx.bom.findMany({ where: { id: { in: idBom }, active: true }, select: { id: true, bomLines: { select: { productId: true, qty: true }, orderBy: { id: 'asc' } } } }) : []
+  const perBom = new Map(bomPilihan.map((b) => [b.id, b.bomLines]))
   const pakai: { lineId: number; productId: number; qty: Desimal }[] = []
   const tanpaResep = new Set<string>()
   for (const b of baris) {
@@ -342,6 +353,8 @@ export async function pemakaianJual(tx: DbAtauTx, baris: BarisPakai[]) {
       }
       for (const l of bahan) gabung.set(l.productId, (gabung.get(l.productId) ?? NOL).plus(des(l.qty).times(b.qty)))
     }
+    // Resep pilihan yang sudah nonaktif tidak memotong apa pun, sama dengan resep menu nonaktif.
+    for (const id of b.bom ?? []) for (const l of perBom.get(id) ?? []) gabung.set(l.productId, (gabung.get(l.productId) ?? NOL).plus(des(l.qty).times(b.qty)))
     for (const [productId, qty] of gabung) pakai.push({ lineId: b.lineId, productId, qty })
   }
   return { pakai, tanpaResep: [...tanpaResep] }

@@ -189,6 +189,37 @@ export function hitungKeranjang(baris: { harga: number; qty: number; jenis: Jeni
   }
 }
 
+// Pilihan tambahan menu (KONTRAK 11 butir 171 sampai 177). Grup yang dikirim ke layar kasir dan dipakai server hanya grup
+// aktif yang punya pilihan aktif, berurutan menurut urutan grup lalu urutan pilihan.
+export type PilihanKasir = { id: number; nama: string; tambah: number; bawaan: boolean }
+export type GrupKasir = { id: number; nama: string; wajib: boolean; maks: number; pilihan: PilihanKasir[] }
+
+// Harga satuan baris = harga menu + jumlah tambahan harga pilihan. Potongan member, promo, service, pajak, dan pembulatan
+// tunai dihitung dari harga baris ini dengan aturan yang sudah ada (hitungKeranjang, bagiBayar).
+export const hargaDenganPilihan = (harga: number, pilihan: Pick<PilihanKasir, 'tambah'>[]) => harga + pilihan.reduce((a, p) => a + p.tambah, 0)
+
+// Pilihan bawaan yang sudah tercentang saat dialog dibuka, paling banyak sebanyak batas grupnya.
+export const pilihanBawaan = (grup: GrupKasir[]) => grup.flatMap((g) => g.pilihan.filter((p) => p.bawaan).slice(0, g.maks).map((p) => p.id))
+
+// Memeriksa pilihan satu baris menu terhadap grupnya. Dipakai dialog di layar kasir dan server saat simpan, jadi pesannya
+// sama. Hasilnya pilihan dalam urutan tampil, sehingga menu sama dengan pilihan sama selalu menjadi satu baris.
+export function periksaPilihan(namaMenu: string, grup: GrupKasir[], dipilih: number[]): { ok: true; pilihan: PilihanKasir[] } | { ok: false; pesan: string } {
+  const sisa = new Set(dipilih)
+  if (sisa.size !== dipilih.length) return { ok: false, pesan: `Ada pilihan ${namaMenu} yang terpilih dua kali.` }
+  // Pilihan yang tidak ada di grup aktif (nonaktif, milik menu lain, atau terhapus) diperiksa lebih dulu, supaya kasir
+  // tidak membaca pesan "Pilih ..." untuk grup yang sebenarnya sudah dipilih dari layar basi.
+  const ada = new Set(grup.flatMap((g) => g.pilihan.map((p) => p.id)))
+  if (dipilih.some((id) => !ada.has(id))) return { ok: false, pesan: `Ada pilihan ${namaMenu} yang sudah tidak tersedia. Muat ulang layar kasir.` }
+  const pilihan: PilihanKasir[] = []
+  for (const g of grup) {
+    const isi = g.pilihan.filter((p) => sisa.has(p.id))
+    if (g.wajib && !isi.length) return { ok: false, pesan: `Pilih ${g.nama} untuk ${namaMenu}.` }
+    if (isi.length > g.maks) return { ok: false, pesan: `${g.nama} untuk ${namaMenu} paling banyak ${g.maks} pilihan.` }
+    pilihan.push(...isi)
+  }
+  return { ok: true, pilihan }
+}
+
 // Nama promo tanpa kata "Promo" di depan, karena label di layar dan struk sudah diawali "promo" ("Potongan promo Hemat").
 export const namaPromo = (nama: string) => nama.replace(/^promo\s+/i, '') || nama
 

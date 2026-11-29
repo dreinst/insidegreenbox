@@ -101,7 +101,11 @@ export default async function RincianTransaksi({ params, searchParams }: { param
               {j.saleLines.map((l) => (
                 <tr key={l.id}>
                   <td data-label="Baris">
-                    {l.name}
+                    {/* Nama dan pilihan dalam satu span, supaya di HP (sel berbentuk kisi) pilihan tidak pindah ke kolom label. */}
+                    <span>
+                      {l.name}
+                      {l.options.length ? <small className="redup"> · {l.options.map((o) => o.name).join(', ')}</small> : null}
+                    </span>
                     {l.promoGift ? <small className="redup"> · hadiah promo</small> : null}
                     {bergerak.has(l.id) ? null : <small className="redup"> · menu tanpa resep, stok tidak dipotong</small>}
                   </td>

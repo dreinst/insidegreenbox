@@ -31,6 +31,8 @@ export default async function RincianResep({ params, searchParams }: { params: P
   const produk = ubah ? (await pilihanProduk(db)).filter((x) => x.id !== r.productId) : []
   const menu = r.menuItems[0]
   const assembly = r.kind === 'assembly'
+  // Resep pilihan tambahan menu (KONTRAK 11 butir 178): tidak terikat ke menu, dipakai pilihan di Menu dan Harga.
+  const resepPilihan = r.kind === 'pilihan'
   const satuanHasil = r.product?.baseUnit.symbol ?? 'porsi'
   return (
     <>
@@ -38,14 +40,18 @@ export default async function RincianResep({ params, searchParams }: { params: P
         <Lencana aktif={r.active} />
       </KepalaHalaman>
       <PesanProduksi kode={s.pesan} />
-      {!r.active ? <p className="catatan">Resep ini nonaktif. {assembly ? 'BOM ini tidak bisa dipakai dokumen produksi baru.' : 'Penjualan menunya tidak memotong stok dan ber-HPP Rp 0.'}</p> : null}
+      {!r.active ? <p className="catatan">Resep ini nonaktif. {assembly ? 'BOM ini tidak bisa dipakai dokumen produksi baru.' : resepPilihan ? 'Pilihan yang memakainya tidak memotong stok bahan resep ini.' : 'Penjualan menunya tidak memotong stok dan ber-HPP Rp 0.'}</p> : null}
       <div className="kisi">
         <section className="kartu" aria-labelledby="j-data">
           <h2 id="j-data">Data resep</h2>
           <dl className="rincian">
-            <dt>{assembly ? 'Produk hasil' : 'Menu'}</dt>
+            <dt>{assembly ? 'Produk hasil' : resepPilihan ? 'Dipakai pilihan' : 'Menu'}</dt>
             <dd>
-              {assembly ? (r.product ? `${r.product.name} (${r.product.code})` : '-') : menu ? `${menu.name}${menu.active ? '' : ' (menu nonaktif)'}, harga ${formatRupiah(menu.price)}` : 'Menu sudah memakai resep lain'}
+              {resepPilihan
+                ? r.menuOptions.length
+                  ? r.menuOptions.map((o) => `${o.name} (${o.group.menuItem.name}, grup ${o.group.name})${o.active ? '' : ' nonaktif'}`).join('; ')
+                  : 'Belum dipasang ke pilihan mana pun. Pasang lewat Menu dan Harga, bagian Pilihan.'
+                : assembly ? (r.product ? `${r.product.name} (${r.product.code})` : '-') : menu ? `${menu.name}${menu.active ? '' : ' (menu nonaktif)'}, harga ${formatRupiah(menu.price)}` : 'Menu sudah memakai resep lain'}
             </dd>
             {assembly ? (
               <>
@@ -192,7 +198,7 @@ export default async function RincianResep({ params, searchParams }: { params: P
             </table>
           </div>
         ) : (
-          <p className="kosong">Belum ada bahan. {assembly ? 'BOM tanpa bahan tidak bisa dipakai produksi.' : 'Menu ini dianggap tanpa resep sampai bahannya diisi.'}</p>
+          <p className="kosong">Belum ada bahan. {assembly ? 'BOM tanpa bahan tidak bisa dipakai produksi.' : resepPilihan ? 'Pilihan yang memakai resep ini belum memotong bahan apa pun.' : 'Menu ini dianggap tanpa resep sampai bahannya diisi.'}</p>
         )}
         {hpp && assembly && r.extraCost > 0n ? <p className="redup kecil">Ditambah biaya tambahan {formatNilai(r.extraCost)} per batch, sudah termasuk di HPP.</p> : null}
         {ubah ? (

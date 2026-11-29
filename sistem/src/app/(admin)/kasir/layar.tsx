@@ -4,16 +4,33 @@
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { PesanHasil, TombolKirim } from '@/components/form'
 import { HASIL_AWAL, type HasilAksi } from '@/lib/aksi'
-import { bagiBayar, hitungKeranjang, jumlahBayarLayar, kenaPotonganMember, labelPromo, rupiah, sisaTunaiBulat, type JenisBaris, type PromoKasir } from '@/lib/hitung-kasir'
+import {
+  bagiBayar,
+  hargaDenganPilihan,
+  hitungKeranjang,
+  jumlahBayarLayar,
+  kenaPotonganMember,
+  labelPromo,
+  periksaPilihan,
+  pilihanBawaan,
+  rupiah,
+  sisaTunaiBulat,
+  type GrupKasir,
+  type JenisBaris,
+  type PilihanKasir,
+  type PromoKasir,
+} from '@/lib/hitung-kasir'
 import type { HasilCariMember } from './aksi'
 
 type Kategori = { code: string; name: string }
-type Menu = { id: number; name: string; category: string; price: number }
+// grup: pilihan tambahan aktif menu ini (KONTRAK 11 butir 175). Menu yang punya grup membuka dialog pilihan saat diketuk.
+type Menu = { id: number; name: string; category: string; price: number; grup: GrupKasir[] }
 type Paket = { id: number; name: string; price: number; normalPrice: number; minuman: string }
 type Metode = { id: number; name: string; tunai: boolean }
 // Ubin dan baris keranjang dikenali lewat kunci "menu:<id>" atau "paket:<id>" (admin lama: kind + id).
-type Ubin = { kunci: string; jenis: JenisBaris; id: number; name: string; sub: string; price: number; normal?: number; kelompok: string }
-type Baris = { kunci: string; jenis: JenisBaris; id: number; qty: number; catatan: string }
+type Ubin = { kunci: string; jenis: JenisBaris; id: number; name: string; sub: string; price: number; normal?: number; kelompok: string; grup: GrupKasir[] }
+// Kunci baris keranjang = kunci ubin ditambah id pilihan berurutan, jadi menu sama dengan pilihan berbeda menjadi baris berbeda.
+type Baris = { kunci: string; jenis: JenisBaris; id: number; qty: number; catatan: string; pilihan: PilihanKasir[] }
 // otomatis: jumlahnya belum diketik kasir, jadi mengikuti total terbaru (lihat jumlahBayarLayar). Mengetik membuatnya manual.
 type Bayar = { kunci: number; metodeId: number; jumlah: string; otomatis: boolean }
 type Member = Extract<HasilCariMember, { ok: true }>['member']
@@ -70,15 +87,19 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
   const ubin = useMemo(() => {
     const namaKategori = new Map(semuaKategori.map((k) => [k.code, k.name]))
     return [
-      ...paket.map((p): Ubin => ({ kunci: `paket:${p.id}`, jenis: 'paket', id: p.id, name: `Paket ${p.name}`, sub: `+ ${p.minuman}`, price: p.price, normal: p.normalPrice, kelompok: KELOMPOK_PAKET })),
-      ...menu.map((m): Ubin => ({ kunci: `menu:${m.id}`, jenis: 'menu', id: m.id, name: m.name, sub: namaKategori.get(m.category) ?? m.category, price: m.price, kelompok: m.category })),
+      ...paket.map((p): Ubin => ({ kunci: `paket:${p.id}`, jenis: 'paket', id: p.id, name: `Paket ${p.name}`, sub: `+ ${p.minuman}`, price: p.price, normal: p.normalPrice, kelompok: KELOMPOK_PAKET, grup: [] })),
+      ...menu.map((m): Ubin => ({ kunci: `menu:${m.id}`, jenis: 'menu', id: m.id, name: m.name, sub: namaKategori.get(m.category) ?? m.category, price: m.price, kelompok: m.category, grup: m.grup })),
     ]
   }, [semuaKategori, menu, paket])
   const perKunci = useMemo(() => new Map(ubin.map((u) => [u.kunci, u])), [ubin])
   // Hanya kategori yang punya menu aktif yang dijadikan pilihan.
   const daftarKategori = useMemo(() => semuaKategori.filter((k) => menu.some((m) => m.category === k.code)), [semuaKategori, menu])
+  const ubinBaris = (b: Baris) => perKunci.get(`${b.jenis}:${b.id}`)
+  // Harga satuan baris sesudah tambahan harga pilihan, sama dengan hitungan server (KONTRAK 11 butir 173).
+  const hargaBaris = (b: Baris) => hargaDenganPilihan(ubinBaris(b)?.price ?? 0, b.pilihan)
+  const [dialog, setDialog] = useState<Ubin | null>(null)
   const t = hitungKeranjang(
-    keranjang.map((b) => ({ harga: perKunci.get(b.kunci)?.price ?? 0, qty: b.qty, jenis: b.jenis })),
+    keranjang.map((b) => ({ harga: hargaBaris(b), qty: b.qty, jenis: b.jenis })),
     member?.persen ?? 0,
     biaya,
     promo,
@@ -106,8 +127,12 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
   const tampil = ubin.filter((u) => (kategori === 'semua' || u.kelompok === kategori) && u.name.toLowerCase().includes(kata))
   const galatMeja = !hasil.ok ? hasil.galat?.meja : undefined
 
-  const tambah = (u: Ubin) =>
-    setKeranjang((k) => (k.some((b) => b.kunci === u.kunci) ? k.map((b) => (b.kunci === u.kunci ? { ...b, qty: Math.min(999, b.qty + 1) } : b)) : [...k, { kunci: u.kunci, jenis: u.jenis, id: u.id, qty: 1, catatan: '' }]))
+  const masukkan = (u: Ubin, pilihan: PilihanKasir[]) => {
+    const kunci = pilihan.length ? `${u.kunci}:${pilihan.map((p) => p.id).join('-')}` : u.kunci
+    setKeranjang((k) => (k.some((b) => b.kunci === kunci) ? k.map((b) => (b.kunci === kunci ? { ...b, qty: Math.min(999, b.qty + 1) } : b)) : [...k, { kunci, jenis: u.jenis, id: u.id, qty: 1, catatan: '', pilihan }]))
+  }
+  // Menu yang punya grup pilihan aktif membuka dialog dulu; lainnya langsung masuk keranjang.
+  const tambah = (u: Ubin) => (u.grup.length ? setDialog(u) : masukkan(u, []))
   const ubahQty = (kunci: string, d: number) => setKeranjang((k) => k.map((b) => (b.kunci === kunci ? { ...b, qty: Math.min(999, b.qty + d) } : b)).filter((b) => b.qty > 0))
   const ubahCatatan = (kunci: string, v: string) => setKeranjang((k) => k.map((b) => (b.kunci === kunci ? { ...b, catatan: v } : b)))
   const ubahBayar = (kunci: number, ubah: Partial<Bayar>) => setBayar((s) => s.map((b) => (b.kunci === kunci ? { ...b, ...ubah } : b)))
@@ -137,7 +162,7 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
     mode,
     meja: mode === 'dinein' ? meja.trim() : '',
     memberId: member?.id ?? null,
-    baris: keranjang.map((b) => (b.jenis === 'paket' ? { menuSetId: b.id, qty: b.qty, catatan: b.catatan } : { menuItemId: b.id, qty: b.qty, catatan: b.catatan })),
+    baris: keranjang.map((b) => (b.jenis === 'paket' ? { menuSetId: b.id, qty: b.qty, catatan: b.catatan } : { menuItemId: b.id, qty: b.qty, catatan: b.catatan, pilihan: b.pilihan.map((p) => p.id) })),
     bayar: masukanBayar.map((b) => ({ metodeId: b.metodeId, jumlah: b.jumlah })),
     totalLayar: t.total,
     promoLayar: t.promo?.id ?? null,
@@ -177,12 +202,21 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
           {tampil.length ? (
             <ul className="lk-ubin">
               {tampil.map((m) => {
-                const n = keranjang.find((b) => b.kunci === m.kunci)?.qty ?? 0
+                const n = keranjang.reduce((a, b) => a + (b.jenis === m.jenis && b.id === m.id ? b.qty : 0), 0)
                 return (
                   <li key={m.kunci}>
-                    <button type="button" className={m.jenis === 'paket' ? 'paket' : undefined} onClick={() => tambah(m)} aria-label={`Tambah ${m.name}${m.jenis === 'paket' ? ` ${m.sub}` : ''}, ${rupiah(m.price)}${n ? `, sudah ${n}` : ''}`}>
+                    <button
+                      type="button"
+                      className={m.jenis === 'paket' ? 'paket' : undefined}
+                      onClick={() => tambah(m)}
+                      aria-haspopup={m.grup.length ? 'dialog' : undefined}
+                      aria-label={`Tambah ${m.name}${m.jenis === 'paket' ? ` ${m.sub}` : ''}, ${rupiah(m.price)}${m.grup.length ? ', ada pilihan' : ''}${n ? `, sudah ${n}` : ''}`}
+                    >
                       <b>{m.name}</b>
-                      <small>{m.sub}</small>
+                      <small>
+                        {m.sub}
+                        {m.grup.length ? ' · ada pilihan' : ''}
+                      </small>
                       <span className="lk-harga">
                         {rupiah(m.price)}
                         {m.normal && m.normal > m.price ? <s>{rupiah(m.normal)}</s> : null}
@@ -210,13 +244,21 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
             {keranjang.length ? (
               <ul className="lk-baris">
                 {keranjang.map((b) => {
-                  const m = perKunci.get(b.kunci)
+                  const m = ubinBaris(b)
+                  const namaPilihan = b.pilihan.map((p) => p.nama).join(', ')
+                  // Nama di label tombol memuat pilihannya, supaya dua baris menu sama bisa dibedakan.
+                  const nama = `${m?.name ?? ''}${namaPilihan ? ` ${namaPilihan}` : ''}`
                   return (
                     <li key={b.kunci}>
                       <div className="lk-baris-atas">
                         <b>{m?.name ?? 'Menu tidak aktif'}</b>
-                        <span>{rupiah((m?.price ?? 0) * b.qty)}</span>
+                        <span>{rupiah(hargaBaris(b) * b.qty)}</span>
                       </div>
+                      {b.pilihan.length ? (
+                        <small className="lk-baris-ket lk-baris-pilihan">
+                          {namaPilihan} · {rupiah(hargaBaris(b))} per porsi
+                        </small>
+                      ) : null}
                       {m && !kenaPotonganMember(b.jenis) ? (
                         <small className="lk-baris-ket">
                           {m.sub}
@@ -225,15 +267,15 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
                       ) : null}
                       <div className="lk-baris-bawah">
                         <span className="langkah">
-                          <button type="button" onClick={() => ubahQty(b.kunci, -1)} aria-label={`Kurangi ${m?.name}`}>
+                          <button type="button" onClick={() => ubahQty(b.kunci, -1)} aria-label={`Kurangi ${nama}`}>
                             −
                           </button>
-                          <output aria-label={`Jumlah ${m?.name}`}>{b.qty}</output>
-                          <button type="button" onClick={() => ubahQty(b.kunci, 1)} aria-label={`Tambah ${m?.name}`}>
+                          <output aria-label={`Jumlah ${nama}`}>{b.qty}</output>
+                          <button type="button" onClick={() => ubahQty(b.kunci, 1)} aria-label={`Tambah ${nama}`}>
                             +
                           </button>
                         </span>
-                        <input className="lk-catatan" value={b.catatan} onChange={(e) => ubahCatatan(b.kunci, e.target.value)} maxLength={80} placeholder="Catatan" aria-label={`Catatan ${m?.name}`} />
+                        <input className="lk-catatan" value={b.catatan} onChange={(e) => ubahCatatan(b.kunci, e.target.value)} maxLength={80} placeholder="Catatan" aria-label={`Catatan ${nama}`} />
                       </div>
                     </li>
                   )
@@ -469,6 +511,17 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
           </form>
         </aside>
       </div>
+      {dialog ? (
+        <DialogPilihan
+          key={dialog.kunci}
+          menu={dialog}
+          tutup={() => setDialog(null)}
+          tambah={(pilihan) => {
+            masukkan(dialog, pilihan)
+            setDialog(null)
+          }}
+        />
+      ) : null}
       {keranjang.length && !panelTampak ? (
         <div className="lk-bar-hp">
           <span>
@@ -480,5 +533,101 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
         </div>
       ) : null}
     </>
+  )
+}
+
+// Dialog pilihan tambahan (KONTRAK 11 butir 175). Pilihan bawaan sudah tercentang; grup wajib harus dipilih sebelum menu
+// masuk keranjang. Pemeriksaannya memakai periksaPilihan yang sama dengan server.
+function DialogPilihan({ menu, tutup, tambah }: { menu: Ubin; tutup: () => void; tambah: (pilihan: PilihanKasir[]) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [dipilih, setDipilih] = useState<number[]>(() => pilihanBawaan(menu.grup))
+  const [pesan, setPesan] = useState('')
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+    return () => d?.close()
+  }, [])
+  const semua = menu.grup.flatMap((g) => g.pilihan)
+  const harga = hargaDenganPilihan(
+    menu.price,
+    semua.filter((p) => dipilih.includes(p.id)),
+  )
+  const pilih = (g: GrupKasir, id: number | null, nyala: boolean) => {
+    setPesan('')
+    setDipilih((d) => {
+      const diGrup = new Set(g.pilihan.map((p) => p.id))
+      if (g.maks === 1) return [...d.filter((x) => !diGrup.has(x)), ...(nyala && id !== null ? [id] : [])]
+      return nyala && id !== null ? [...d, id] : d.filter((x) => x !== id)
+    })
+  }
+  const kirim = () => {
+    const r = periksaPilihan(menu.name, menu.grup, dipilih)
+    if (!r.ok) setPesan(r.pesan)
+    else tambah(r.pilihan)
+  }
+  return (
+    <dialog
+      ref={ref}
+      className="lk-dialog"
+      aria-labelledby="j-dialog-pilihan"
+      onCancel={(e) => {
+        e.preventDefault()
+        tutup()
+      }}
+    >
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          kirim()
+        }}
+      >
+        <div className="lk-dialog-kepala">
+          <h2 id="j-dialog-pilihan">{menu.name}</h2>
+          <span>{rupiah(menu.price)}</span>
+        </div>
+        {menu.grup.map((g) => {
+          const isi = g.pilihan.filter((p) => dipilih.includes(p.id)).length
+          return (
+            <fieldset key={g.id} className="lk-grup">
+              <legend>
+                {g.nama} <small>{`${g.wajib ? 'wajib' : 'opsional'}, ${g.maks === 1 ? 'pilih 1' : `paling banyak ${g.maks}`}`}</small>
+              </legend>
+              {!g.wajib && g.maks === 1 ? (
+                <label className={`lk-opsi${isi ? '' : ' aktif'}`}>
+                  <input type="radio" name={`grup-${g.id}`} checked={!isi} onChange={() => pilih(g, null, false)} />
+                  <span>Tanpa {g.nama.toLowerCase()}</span>
+                  <span className="lk-opsi-harga" />
+                </label>
+              ) : null}
+              {g.pilihan.map((p) => {
+                const nyala = dipilih.includes(p.id)
+                const penuh = g.maks > 1 && !nyala && isi >= g.maks
+                return (
+                  <label key={p.id} className={`lk-opsi${nyala ? ' aktif' : ''}`}>
+                    <input type={g.maks === 1 ? 'radio' : 'checkbox'} name={`grup-${g.id}`} checked={nyala} disabled={penuh} onChange={(e) => pilih(g, p.id, e.target.checked)} />
+                    <span>{p.nama}</span>
+                    <span className="lk-opsi-harga">{p.tambah ? `+${rupiah(p.tambah)}` : ''}</span>
+                  </label>
+                )
+              })}
+            </fieldset>
+          )
+        })}
+        {pesan ? (
+          <p className="galat-kolom" role="alert">
+            {pesan}
+          </p>
+        ) : null}
+        <div className="lk-dialog-kaki">
+          <button type="button" className="btn sekunder" onClick={tutup}>
+            Batal
+          </button>
+          <button type="submit" className="btn">
+            Tambah {rupiah(harga)}
+          </button>
+        </div>
+      </form>
+    </dialog>
   )
 }

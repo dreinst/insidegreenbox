@@ -83,5 +83,8 @@ jalan lipat.mjs
 # Template kerja staf tahap 1 (KONTRAK 11 butir 165 sampai 169): rekap per metode, posisi kas, ambil laci, serah terima,
 # dan waste menu; sebelum klik.mjs yang mengunci login Admin.
 jalan template.mjs
+# Pilihan tambahan menu (KONTRAK 11 butir 171 sampai 177): Owner mengatur grup Susu, kasir menjual dengan pilihan, void;
+# sebelum klik.mjs yang mengunci login Admin.
+jalan pilihan.mjs
 jalan klik.mjs
 exit $HASIL

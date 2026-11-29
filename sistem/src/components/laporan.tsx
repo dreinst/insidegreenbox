@@ -42,11 +42,22 @@ export function TabelLaporan<T>({ tabel, judul, kunci, kosong }: { tabel: Tabel<
               {tabel.kolom.map((k, j) => {
                 const v = k.v(b)
                 const href = k.href?.(b)
+                const ket = k.ket?.(b)
                 const isi = nilaiTampil(v, k.jenis)
                 const merah = k.jenis === 'selisih' && typeof v === 'number' && v !== 0
                 return (
                   <td key={k.h} data-label={k.h} className={[kanan(k.jenis) ? 'angka' : '', merah ? 'lap-merah' : '', j === 0 ? 'tebal' : ''].filter(Boolean).join(' ') || undefined}>
-                    {href ? <Link href={href}>{isi}</Link> : isi}
+                    {ket ? (
+                      // Satu span supaya di HP (sel berbentuk kisi) keterangan tetap di bawah isinya, tidak di kolom label.
+                      <span>
+                        {href ? <Link href={href}>{isi}</Link> : isi}
+                        <small className="lap-ket">{ket}</small>
+                      </span>
+                    ) : href ? (
+                      <Link href={href}>{isi}</Link>
+                    ) : (
+                      isi
+                    )}
                   </td>
                 )
               })}

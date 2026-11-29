@@ -357,6 +357,8 @@ model Bom {
   menuItems        MenuItem[]
   productionOrders ProductionOrder[]
   quickProductions QuickProduction[]
+  // Pilihan tambahan menu yang membawa resep sendiri (KONTRAK 11 butir 171).
+  menuOptions      MenuOption[]
 
   @@map("bom")
 }
@@ -380,33 +382,35 @@ model BomLine {
 }
 
 model MenuItem {
-  id          Int                @id @default(autoincrement())
-  bomId       Int?               @map("bom_id")
-  bom         Bom?               @relation(fields: [bomId], references: [id])
-  name        String
+  id           Int                @id @default(autoincrement())
+  bomId        Int?               @map("bom_id")
+  bom          Bom?               @relation(fields: [bomId], references: [id])
+  name         String
   // Kode kategori (menu_category.code). Teks dipertahankan supaya kode yang membaca kolom ini tetap jalan.
-  category    String
-  categoryRef MenuCategory       @relation(fields: [category], references: [code])
-  price       BigInt
-  active      Boolean            @default(true)
-  featured    Boolean            @default(false)
+  category     String
+  categoryRef  MenuCategory       @relation(fields: [category], references: [code])
+  price        BigInt
+  active       Boolean            @default(true)
+  featured     Boolean            @default(false)
   // Foto: nama berkas di public/img situs (tanpa .webp) atau "unggahan/<berkas>" untuk foto unggahan.
-  image       String?
-  description String             @default("")
-  kcal        Int?
-  sort        Int                @default(0)
-  createdBy   Int?               @map("created_by")
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedBy   Int?               @map("updated_by")
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  saleLines   SaleLine[]         @relation("BarisMenu")
-  drinkLines  SaleLine[]         @relation("BarisMinumanPaket")
-  priceRows   MenuPriceHistory[]
-  setsAsMain  MenuSet[]          @relation("PaketUtama")
-  setsAsDrink MenuSet[]          @relation("PaketMinuman")
-  promoGifts  Promo[]
+  image        String?
+  description  String             @default("")
+  kcal         Int?
+  sort         Int                @default(0)
+  createdBy    Int?               @map("created_by")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy    Int?               @map("updated_by")
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  saleLines    SaleLine[]         @relation("BarisMenu")
+  drinkLines   SaleLine[]         @relation("BarisMinumanPaket")
+  priceRows    MenuPriceHistory[]
+  setsAsMain   MenuSet[]          @relation("PaketUtama")
+  setsAsDrink  MenuSet[]          @relation("PaketMinuman")
+  promoGifts   Promo[]
   // Template kerja staf (KONTRAK 11 butir 169).
-  menuWastes  MenuWaste[]
+  menuWastes   MenuWaste[]
+  // Pilihan tambahan (add-on) menu (KONTRAK 11 butir 171).
+  optionGroups MenuOptionGroup[]
 
   @@map("menu_item")
 }
@@ -1529,14 +1533,14 @@ model ShiftHandover {
 }
 
 model ShiftCashMove {
-  id        Int      @id @default(autoincrement())
-  shiftId   Int      @map("shift_id")
-  shift     Shift    @relation(fields: [shiftId], references: [id])
-  at        DateTime @default(now()) @db.Timestamptz(6)
-  kind      String
-  amount    BigInt
-  reason    String
-  createdBy Int?     @map("created_by")
+  id          Int             @id @default(autoincrement())
+  shiftId     Int             @map("shift_id")
+  shift       Shift           @relation(fields: [shiftId], references: [id])
+  at          DateTime        @default(now()) @db.Timestamptz(6)
+  kind        String
+  amount      BigInt
+  reason      String
+  createdBy   Int?            @map("created_by")
   // Template kerja staf (KONTRAK 11 butir 167): pengambil uang laci (pengguna atau nama bebas), penanda harus kembali,
   // dan kas masuk yang mengembalikan pengambilan itu.
   takenBy     Int?            @map("taken_by")
@@ -1596,29 +1600,92 @@ model Sale {
 }
 
 model SaleLine {
-  id         Int       @id @default(autoincrement())
-  saleId     Int       @map("sale_id")
-  sale       Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  menuItemId Int       @map("menu_item_id")
-  menuItem   MenuItem  @relation("BarisMenu", fields: [menuItemId], references: [id])
+  id         Int              @id @default(autoincrement())
+  saleId     Int              @map("sale_id")
+  sale       Sale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  menuItemId Int              @map("menu_item_id")
+  menuItem   MenuItem         @relation("BarisMenu", fields: [menuItemId], references: [id])
   qty        Int
   price      BigInt
-  note       String    @default("")
-  hpp        BigInt    @default(0)
+  note       String           @default("")
+  hpp        BigInt           @default(0)
   // tahap 3B: nama dan kategori menu saat dijual, supaya struk lama tidak ikut berubah.
-  name       String    @default("")
-  category   String    @default("")
+  name       String           @default("")
+  category   String           @default("")
   // tahap 3C: baris paket set. menu_set_id terisi berarti baris ini paket; menu_item_id berisi menu utama paket
   // dan set_drink_item_id minumannya saat dijual. Keduanya terisi atau keduanya kosong (CHECK di migrasi).
-  menuSetId  Int?      @map("menu_set_id")
-  menuSet    MenuSet?  @relation(fields: [menuSetId], references: [id], onDelete: Restrict)
-  drinkId    Int?      @map("set_drink_item_id")
-  drinkItem  MenuItem? @relation("BarisMinumanPaket", fields: [drinkId], references: [id], onDelete: Restrict)
+  menuSetId  Int?             @map("menu_set_id")
+  menuSet    MenuSet?         @relation(fields: [menuSetId], references: [id], onDelete: Restrict)
+  drinkId    Int?             @map("set_drink_item_id")
+  drinkItem  MenuItem?        @relation("BarisMinumanPaket", fields: [drinkId], references: [id], onDelete: Restrict)
   // KONTRAK 11 butir 160: baris menu gratis dari promo hadiah (harga 0, CHECK di migrasi).
-  promoGift  Boolean   @default(false) @map("promo_gift")
+  promoGift  Boolean          @default(false) @map("promo_gift")
+  // KONTRAK 11 butir 171: pilihan tambahan yang dipilih untuk baris ini. price sudah termasuk tambahan harganya.
+  options    SaleLineOption[]
 
   @@index([saleId])
   @@map("sale_line")
+}
+
+// Pilihan tambahan menu (KONTRAK 11 butir 171 sampai 177). Satu grup (misalnya "Susu") milik satu menu, berisi beberapa
+// pilihan dengan tambahan harga dan resep opsional. Master: tidak dihapus, hanya dinonaktifkan.
+model MenuOptionGroup {
+  id         Int          @id @default(autoincrement())
+  menuItemId Int          @map("menu_item_id")
+  menuItem   MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+  name       String
+  // Wajib berarti kasir harus memilih paling sedikit satu pilihan sebelum menu masuk keranjang.
+  required   Boolean      @default(false)
+  // Paling banyak pilihan yang boleh dipilih, 1 sampai 5 (CHECK di migrasi).
+  maxSelect  Int          @default(1) @map("max_select")
+  sort       Int          @default(0)
+  active     Boolean      @default(true)
+  createdBy  Int?         @map("created_by")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy  Int?         @map("updated_by")
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  options    MenuOption[]
+
+  @@index([menuItemId])
+  @@map("menu_option_group")
+}
+
+model MenuOption {
+  id              Int              @id @default(autoincrement())
+  groupId         Int              @map("group_id")
+  group           MenuOptionGroup  @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  name            String
+  // Tambahan harga per porsi, rupiah bulat 0 sampai 1.000.000 (CHECK di migrasi).
+  priceAdd        BigInt           @default(0) @map("price_add")
+  // Resep pilihan (bom berjenis menu), dipotong bersama resep menu saat dijual.
+  bomId           Int?             @map("bom_id")
+  bom             Bom?             @relation(fields: [bomId], references: [id], onDelete: Restrict)
+  // Bawaan: sudah tercentang saat dialog pilihan di kasir dibuka.
+  isDefault       Boolean          @default(false) @map("is_default")
+  sort            Int              @default(0)
+  active          Boolean          @default(true)
+  createdBy       Int?             @map("created_by")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy       Int?             @map("updated_by")
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  saleLineOptions SaleLineOption[]
+
+  @@index([groupId])
+  @@map("menu_option")
+}
+
+// Pilihan yang dipilih pada satu baris penjualan, dengan salinan nama dan tambahan harga saat dijual.
+model SaleLineOption {
+  id           Int        @id @default(autoincrement())
+  saleLineId   Int        @map("sale_line_id")
+  saleLine     SaleLine   @relation(fields: [saleLineId], references: [id], onDelete: Cascade)
+  menuOptionId Int        @map("menu_option_id")
+  menuOption   MenuOption @relation(fields: [menuOptionId], references: [id], onDelete: Restrict)
+  name         String
+  priceAdd     BigInt     @map("price_add")
+
+  @@index([saleLineId])
+  @@map("sale_line_option")
 }
 
 model SalePayment {
@@ -1829,38 +1896,38 @@ model BankAccount {
 }
 
 model Journal {
-  id           Int           @id @default(autoincrement())
-  periodId     Int?          @map("period_id")
-  period       FiscalPeriod? @relation(fields: [periodId], references: [id])
-  reversalOfId Int?          @map("reversal_of_id")
-  reversalOf   Journal?      @relation("JurnalBalik", fields: [reversalOfId], references: [id])
-  reversals    Journal[]     @relation("JurnalBalik")
-  no           String        @unique
-  date         DateTime      @db.Date
-  sourceType   String        @map("source_type")
-  sourceId     Int?          @map("source_id")
-  memo         String        @default("")
+  id              Int           @id @default(autoincrement())
+  periodId        Int?          @map("period_id")
+  period          FiscalPeriod? @relation(fields: [periodId], references: [id])
+  reversalOfId    Int?          @map("reversal_of_id")
+  reversalOf      Journal?      @relation("JurnalBalik", fields: [reversalOfId], references: [id])
+  reversals       Journal[]     @relation("JurnalBalik")
+  no              String        @unique
+  date            DateTime      @db.Date
+  sourceType      String        @map("source_type")
+  sourceId        Int?          @map("source_id")
+  memo            String        @default("")
   // tahap 5B: posted_at kosong berarti belum berlaku (memorial Draft atau Diajukan). Jurnal dari dokumen selalu Diposting.
-  postedBy     Int?          @map("posted_by")
-  postedAt     DateTime?     @map("posted_at") @db.Timestamptz(6)
+  postedBy        Int?          @map("posted_by")
+  postedAt        DateTime?     @map("posted_at") @db.Timestamptz(6)
   // tahap 5B: nomor dokumen sumber untuk tampilan, dan alur status memorial (jurnal manual).
-  docNo        String        @default("") @map("doc_no")
-  status       DocStatus     @default(Diposting)
-  createdBy    Int?          @map("created_by")
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedBy    Int?          @map("updated_by")
-  updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  submittedBy  Int?          @map("submitted_by")
-  submittedAt  DateTime?     @map("submitted_at") @db.Timestamptz(6)
-  approvedBy   Int?          @map("approved_by")
-  approvedAt   DateTime?     @map("approved_at") @db.Timestamptz(6)
-  cancelledBy  Int?          @map("cancelled_by")
-  cancelledAt  DateTime?     @map("cancelled_at") @db.Timestamptz(6)
-  cancelReason String?       @map("cancel_reason")
+  docNo           String        @default("") @map("doc_no")
+  status          DocStatus     @default(Diposting)
+  createdBy       Int?          @map("created_by")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedBy       Int?          @map("updated_by")
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  submittedBy     Int?          @map("submitted_by")
+  submittedAt     DateTime?     @map("submitted_at") @db.Timestamptz(6)
+  approvedBy      Int?          @map("approved_by")
+  approvedAt      DateTime?     @map("approved_at") @db.Timestamptz(6)
+  cancelledBy     Int?          @map("cancelled_by")
+  cancelledAt     DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason    String?       @map("cancel_reason")
   // audit C: kunci pemetaan yang dipakai jurnal ini beserta id akunnya ({"grni": 30, "persediaan.3|persediaan": 12}),
   // supaya jurnal baliknya memakai akun yang sama walau pemetaan sudah diganti (KONTRAK 11 butir C-2).
-  mappingSnapshot Json?      @map("mapping_snapshot")
-  journalLines JournalLine[]
+  mappingSnapshot Json?         @map("mapping_snapshot")
+  journalLines    JournalLine[]
 
   // Indeks unik sebagian di migrasi tahap5b: satu jurnal maju per dokumen sumber (selain memorial) dan satu jurnal
   // balik per jurnal.
