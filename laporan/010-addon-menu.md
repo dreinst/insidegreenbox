@@ -46,3 +46,27 @@ Status: SELESAI | Tanggal: 29 November 2026 | Cabang: `ag/010-addon-menu` | Comm
 1. Resep menu di layar Resep wajib terikat ke satu menu, jadi resep pilihan harus berupa bom berjenis menu tanpa menu (bentuk hasil impor ESB) atau resep menu lain. Perlukah layar Resep diberi opsi "resep pilihan tanpa menu"? Data uji memakai bom karangan lewat SQL.
 2. Baris hadiah promo dan menu di dalam paket set tidak membawa pilihan. Bila resep dasar Iced White tanpa susu, hadiah atau paket berisi Iced White tidak memotong susu. Perlukah pilihan bawaan otomatis dipakai di sana?
 3. Rekap Penjualan Menu kutulis "Pilihan: Cashew 2" (nama dan qty porsi). Apakah qty itu termasuk "laporan per pilihan" yang di luar lingkup?
+
+## Putaran 2
+
+Status: SELESAI | Tanggal: 29 November 2026 | Cabang: `ag/010-addon-menu` | Commit terakhir: `a641745` (sudah di-push: tidak)
+
+### Jawaban temuan audit putaran 1
+1. Resep pilihan: `bom.kind = pilihan` (migrasi baru `20261129110000_resep_pilihan` mengganti CHECK `bom_kind_sah`; migrasi putaran 1 tidak diubah), cabang zod `skemaResepBaru`, `/resep/baru?jenis=pilihan`, tombol "Buat resep pilihan", saringan jenis, rincian yang menyebut pilihan pemakainya, kode `RP-`. Formulir pilihan hanya menawarkan resep pilihan dan resep menu; BOM assembly ditolak di server. KONTRAK butir 178. K5 diulang lewat klik: Owner membuat resep pilihan, menu, resep menu, grup, dan pilihan di layar; SQL hanya untuk akun kasir berPIN dan membaca hasil.
+2. Baris paket set dan hadiah promo memotong resep pilihan bawaan grup wajib (`bawaanWajib`), harga tetap, tanpa `sale_line_option`, audit `pilihanBawaan`. KONTRAK butir 179, butir 172, 173, dan 177 disesuaikan. Tes unit baru untuk paket dan hadiah.
+
+### Hasil kriteria terima
+| No | Hasil | Bukti |
+|---|---|---|
+| K1 | LULUS | `npm run lint`: `lint rc=0`; `npx tsc --noEmit`: `tsc galat di luar .next: 0`; `npx prisma validate`: `The schema at prisma/schema.prisma is valid 🚀` |
+| K2 | LULUS | `lockf ... npm test` pada `a641745`: `ℹ tests 370` `ℹ pass 370` `ℹ fail 0` `ℹ cancelled 0` |
+| K3 | LULUS | `lockf ... npm run build; echo rc=$?` pada `a641745`: `build_rc=0` |
+| K4 | LULUS | Jalan pertama `e2e_rc=1`: timeout di akuntansi, b2b, aset, keputusan, lipat, template, dan pilihan saat beban Mac sekitar 8 dan swap 10,3 GB. Diulang sekali sesudah beban turun: `e2e_rc=0`, semua ringkasan 0 gagal, `86 lulus, 0 gagal` (pilihan.mjs), `Ringkasan: 912 lulus, 0 gagal` |
+| K5 | LULUS | `{"code":"RP-2611-0005","kind":"pilihan","resep":"Susu Cashew J7L7P","name":"Susu segar","qty":"150.000"}`; `{"no":"GB-2611-0020","status":"Void","sub":"86000","qty":2,"price":"43000","pilihan":"Cashew","price_add":"5000"}`; ledger `Susu segar -300.000`, balik `300.000`; jurnal `JU-2611-0074` dan balik `JU-2611-0075` masing-masing debit = kredit 109192 |
+| K8 | LULUS | 7 commit `dreinst <asteinec@gmail.com>`, `grep -ci co-authored`: `0`, `cek-tulisan.py`: `temuan: 0` |
+
+### Potret yang dibuka
+- `resep-pilihan-baru-390`, `resep-pilihan-rincian-1440`, `resep-daftar-pilihan-390`: formulir nama saja, rincian "Resep pilihan · RP-...", daftar tersaring dua resep pilihan, tanpa luapan.
+
+### Belum dicek
+- Swap tetap di atas 80 persen; proses berat tetap satu per satu dengan `lockf`.
