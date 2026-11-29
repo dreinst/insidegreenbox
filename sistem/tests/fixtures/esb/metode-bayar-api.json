@@ -1,0 +1,24 @@
+{
+ "path": "contoh",
+ "result": {
+  "count": 4,
+  "data": [
+   {
+    "paymentMethodName": "CASH",
+    "flagActive": 1
+   },
+   {
+    "paymentMethodName": "QRIS MANDIRI",
+    "flagActive": 1
+   },
+   {
+    "paymentMethodName": "EDC BCA",
+    "flagActive": 0
+   },
+   {
+    "paymentMethodName": "TRANSFER",
+    "flagActive": 1
+   }
+  ]
+ }
+}

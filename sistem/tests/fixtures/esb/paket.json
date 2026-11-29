@@ -1,0 +1,97 @@
+[
+ {
+  "id": 7,
+  "fields": [],
+  "tabel": [
+   [
+    [
+     "Menu Name",
+     "Menu Short Name",
+     "Menu Category",
+     "Menu Category Detail",
+     "Package Price",
+     "Default Item"
+    ],
+    [
+     "Roti Tiruan",
+     "Roti Tiruan",
+     "FOOD",
+     "MAKANAN TIRUAN",
+     "0",
+     "tidak",
+     ""
+    ],
+    [
+     "Latte Tiruan",
+     "Latte Tiruan",
+     "BEVERAGE",
+     "KOPI TIRUAN",
+     "0",
+     "tidak",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     "0",
+     "tidak",
+     ""
+    ]
+   ]
+  ]
+ },
+ {
+  "id": 8,
+  "fields": [],
+  "tabel": [
+   [
+    [
+     "Menu Name",
+     "Menu Short Name",
+     "Menu Category",
+     "Menu Category Detail",
+     "Package Price",
+     "Default Item"
+    ],
+    [
+     "Susu Biasa Tiruan",
+     "",
+     "BEVERAGE",
+     "TAMBAHAN TIRUAN",
+     "0",
+     "tidak",
+     ""
+    ],
+    [
+     "Susu Oat Tiruan",
+     "",
+     "BEVERAGE",
+     "TAMBAHAN TIRUAN",
+     "5.000",
+     "tidak",
+     ""
+    ],
+    [
+     "Susu Almond Tiruan",
+     "",
+     "BEVERAGE",
+     "TAMBAHAN TIRUAN",
+     "5.000",
+     "tidak",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     "0",
+     "tidak",
+     ""
+    ]
+   ]
+  ]
+ }
+]

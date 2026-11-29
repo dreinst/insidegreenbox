@@ -1,0 +1,172 @@
+{
+ "path": "contoh",
+ "status": "OK",
+ "result": {
+  "page": 1,
+  "count": 6,
+  "data": [
+   {
+    "menuID": 1,
+    "menuCategoryDetailID": 1,
+    "bomID": 9,
+    "bomHead": {
+     "bomID": 9,
+     "bomName": "LATTE TIRUAN"
+    },
+    "menuName": "Latte Tiruan",
+    "menuShortName": "Latte Tiruan",
+    "multiplePrice": [
+     {
+      "menuID": 1,
+      "menuTemplateID": 1,
+      "menuTemplateName": "DINE IN",
+      "price": "30000.0000"
+     },
+     {
+      "menuID": 1,
+      "menuTemplateID": 2,
+      "menuTemplateName": "TAKEAWAY",
+      "price": "31000.0000"
+     }
+    ],
+    "menuCode": "",
+    "price": "0",
+    "flagActive": 1,
+    "menuCategoryDesc": "BEVERAGE",
+    "menuCategoryDetailDesc": "KOPI TIRUAN"
+   },
+   {
+    "menuID": 2,
+    "menuCategoryDetailID": 1,
+    "bomID": 9,
+    "bomHead": {
+     "bomID": 9,
+     "bomName": "KOPI SUSU TIRUAN"
+    },
+    "menuName": "kopi-susu  tiruan",
+    "menuShortName": "kopi-susu  tiruan",
+    "multiplePrice": [
+     {
+      "menuID": 2,
+      "menuTemplateID": 1,
+      "menuTemplateName": "DINE IN",
+      "price": "27000.0000"
+     },
+     {
+      "menuID": 2,
+      "menuTemplateID": 2,
+      "menuTemplateName": "TAKEAWAY",
+      "price": "27000.0000"
+     }
+    ],
+    "menuCode": "",
+    "price": "0",
+    "flagActive": 1,
+    "menuCategoryDesc": "BEVERAGE",
+    "menuCategoryDetailDesc": "KOPI TIRUAN"
+   },
+   {
+    "menuID": 3,
+    "menuCategoryDetailID": 1,
+    "bomID": 0,
+    "bomHead": {
+     "bomID": 0,
+     "bomName": ""
+    },
+    "menuName": "Roti Tiruan",
+    "menuShortName": "Roti Tiruan",
+    "multiplePrice": [
+     {
+      "menuID": 3,
+      "menuTemplateID": 1,
+      "menuTemplateName": "DINE IN",
+      "price": "20000.0000"
+     },
+     {
+      "menuID": 3,
+      "menuTemplateID": 2,
+      "menuTemplateName": "TAKEAWAY",
+      "price": "20000.0000"
+     },
+     {
+      "menuID": 3,
+      "menuTemplateID": 3,
+      "menuTemplateName": "ESB ORDER",
+      "price": "21000.0000"
+     }
+    ],
+    "menuCode": "",
+    "price": "0",
+    "flagActive": 0,
+    "menuCategoryDesc": "FOOD",
+    "menuCategoryDetailDesc": "MAKANAN TIRUAN"
+   },
+   {
+    "menuID": 4,
+    "menuCategoryDetailID": 1,
+    "bomID": 0,
+    "bomHead": {
+     "bomID": 0,
+     "bomName": ""
+    },
+    "menuName": "Tambahan Tanpa Harga",
+    "menuShortName": "Tambahan Tanpa Harga",
+    "multiplePrice": null,
+    "menuCode": "",
+    "price": "0",
+    "flagActive": 1,
+    "menuCategoryDesc": "BEVERAGE",
+    "menuCategoryDetailDesc": "TAMBAHAN TIRUAN"
+   },
+   {
+    "menuID": 5,
+    "menuCategoryDetailID": 1,
+    "bomID": 0,
+    "bomHead": {
+     "bomID": 0,
+     "bomName": ""
+    },
+    "menuName": "Roti + Latte Hemat",
+    "menuShortName": "Roti + Latte Hemat",
+    "multiplePrice": [
+     {
+      "menuID": 5,
+      "menuTemplateID": 1,
+      "menuTemplateName": "DINE IN",
+      "price": "42000.0000"
+     }
+    ],
+    "menuCode": "",
+    "price": "0",
+    "flagActive": 1,
+    "menuCategoryDesc": "Menu Paket TIRUAN",
+    "menuCategoryDetailDesc": "Menu Paket TIRUAN"
+   },
+   {
+    "menuID": 6,
+    "menuCategoryDetailID": 1,
+    "bomID": 9,
+    "bomHead": {
+     "bomID": 9,
+     "bomName": "RESEP RUSAK"
+    },
+    "menuName": "Menu Resep Rusak",
+    "menuShortName": "Menu Resep Rusak",
+    "multiplePrice": [
+     {
+      "menuID": 6,
+      "menuTemplateID": 1,
+      "menuTemplateName": "DINE IN",
+      "price": "15000.0000"
+     }
+    ],
+    "menuCode": "",
+    "price": "0",
+    "flagActive": 1,
+    "menuCategoryDesc": "FOOD",
+    "menuCategoryDetailDesc": "MAKANAN TIRUAN"
+   }
+  ]
+ },
+ "errors": null
+}
