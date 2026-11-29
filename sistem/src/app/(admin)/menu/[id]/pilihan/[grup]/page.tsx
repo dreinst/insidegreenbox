@@ -168,7 +168,8 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
                 </p>
               </>
             ) : (
-              <FormMaster key="tambah" aksi={tambahPilihanAksi.bind(null, id, grupId)} medan={medanPilihan(pilihanResep)} tombol="Tambah pilihan" />
+              // Kunci ikut jumlah pilihan, jadi formulir kosong lagi sesudah pilihan baru tersimpan (pengalihannya ke alamat yang sama).
+              <FormMaster key={`tambah-${g.options.length}`} aksi={tambahPilihanAksi.bind(null, id, grupId)} medan={medanPilihan(pilihanResep)} tombol="Tambah pilihan" />
             )}
             <p className="redup kecil">
               Resep pilihan berisi bahan yang ditambahkan pilihan itu, misalnya 150 ml susu cashew. Untuk mengganti susu, buat resep menu dasar tanpa susu dan beri pilihan bawaan bertambahan 0 yang membawa resep susu biasa.

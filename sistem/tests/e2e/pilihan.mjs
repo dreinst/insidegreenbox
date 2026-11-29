@@ -77,6 +77,12 @@ async function masukPin(page, nama, pin) {
   await page.fill('#k-pin', pin)
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith('/masuk'), { timeout: 30000 }), page.click('button[type=submit]')])
 }
+// Tambah pilihan lewat klik. Pengalihannya kembali ke ?pesan=dibuat yang sama, jadi yang ditunggu adalah baris tabel.
+async function tambahPilihanKlik(page, nBaris) {
+  await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && r.url().startsWith(BASE), { timeout: 60000 }), page.click(tombol('Tambah pilihan'))])
+  await page.waitForFunction((n) => document.querySelectorAll('section[aria-labelledby="j-daftar-pilihan"] tbody tr').length >= n, nBaris, { timeout: 60000 })
+  await page.waitForLoadState('networkidle')
+}
 const ubin = (n) => `.lk-ubin button:has(b:text-is("${n}"))`
 const dialog = '.lk-dialog[open]'
 
@@ -161,13 +167,12 @@ for (const [w, h] of [
   await o.fill('#k-pilihan-priceAdd', '0')
   await o.selectOption('#k-pilihan-bomId', String(resepFresh))
   await o.check('#k-pilihan-isDefault')
-  await kirimKe(o, 'Tambah pilihan', /pesan=dibuat/)
+  await tambahPilihanKlik(o, 1)
+  cek(`${w}px admin: formulir tambah pilihan kosong lagi sesudah tersimpan`, (await o.inputValue('#k-pilihan-name')) === '' && !(await o.isChecked('#k-pilihan-isDefault')))
   await o.fill('#k-pilihan-name', 'Cashew')
   await o.fill('#k-pilihan-priceAdd', '5.000')
   await o.selectOption('#k-pilihan-bomId', String(resepCashew))
-  await Promise.all([o.waitForResponse((r) => r.request().method() === 'POST', { timeout: 60000 }), o.click(tombol('Tambah pilihan'))])
-  await o.waitForFunction(() => document.querySelectorAll('#j-daftar-pilihan + table tbody tr, section[aria-labelledby="j-daftar-pilihan"] tbody tr').length >= 2, null, { timeout: 60000 })
-  await o.waitForLoadState('networkidle')
+  await tambahPilihanKlik(o, 2)
   const opsi = await semua('select id, name, price_add::int tambah, bom_id, is_default from menu_option where group_id=$1 order by sort, id', [grupId])
   cek(
     `${w}px admin: Fresh Milk bawaan 0 dan Cashew 5.000 tersimpan dengan resepnya`,
