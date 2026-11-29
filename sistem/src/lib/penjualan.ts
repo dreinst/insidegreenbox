@@ -15,7 +15,7 @@ import { catatKunjungan, potonganMember, tingkatUntuk } from './member'
 import { ambilNomor } from './nomor'
 import { periksaPenyetujuVoid } from './pin'
 import { promoBerlaku } from './promo'
-import { grupKasir } from './pilihan'
+import { bawaanWajib, grupKasir } from './pilihan'
 import { pemakaianJual } from './produksi/resep'
 import { hariIni } from './stok/dokumen'
 import { balikDokumen, catatGerak } from './stok/mesin'
@@ -77,8 +77,9 @@ export async function cariMember(db: DbAtauTx, wa: string) {
 }
 
 type PilihanJual = { id: number; nama: string; tambah: bigint; bomId: number | null }
-// harga = harga satuan sesudah tambahan harga pilihan (KONTRAK 11 butir 173).
-type BarisJual = { jenis: JenisBaris; menuItemId: number; menuSetId: number | null; drinkId: number | null; name: string; category: string; harga: bigint; qty: number; catatan: string; hadiah?: boolean; pilihan: PilihanJual[] }
+// harga = harga satuan sesudah tambahan harga pilihan (KONTRAK 11 butir 173). bawaan = pilihan bawaan grup wajib yang
+// resepnya ikut dipotong pada baris paket dan hadiah tanpa disimpan sebagai pilihan dan tanpa mengubah harga (butir 179).
+type BarisJual = { jenis: JenisBaris; menuItemId: number; menuSetId: number | null; drinkId: number | null; name: string; category: string; harga: bigint; qty: number; catatan: string; hadiah?: boolean; pilihan: PilihanJual[]; bawaan?: { nama: string; bomId: number | null }[] }
 
 // Kode kategori yang disimpan di sale_line.category untuk baris paket (bukan kode menu_category).
 export const KATEGORI_PAKET = 'paket'
@@ -157,6 +158,14 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
     if (t.hadiah) {
       const m = await tx.menuItem.findUniqueOrThrow({ where: { id: t.hadiah.menuItemId }, select: { id: true, name: true, category: true } })
       baris.push({ jenis: 'menu', menuItemId: m.id, menuSetId: null, drinkId: null, name: m.name, category: m.category, harga: 0n, qty: 1, catatan: `Hadiah ${t.promo!.nama}`, hadiah: true, pilihan: [] })
+    }
+
+    // Baris paket set dan hadiah promo memotong resep pilihan bawaan grup wajib menunya (KONTRAK 11 butir 179).
+    const menuBaris = (b: BarisJual) => (b.drinkId ? [b.menuItemId, b.drinkId] : [b.menuItemId])
+    const tanpaPilihan = baris.filter((b) => b.jenis === 'paket' || b.hadiah)
+    if (tanpaPilihan.length) {
+      const grupBawaan = await grupKasir(tx, [...new Set(tanpaPilihan.flatMap(menuBaris))])
+      for (const b of tanpaPilihan) b.bawaan = menuBaris(b).flatMap((id) => bawaanWajib(grupBawaan.get(id) ?? []).map((o) => ({ nama: o.nama, bomId: o.bomId })))
     }
 
     const idMetode = [...new Set(d.bayar.map((b) => b.metodeId))]
@@ -247,6 +256,7 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
           ...(b.menuSetId ? { paketId: b.menuSetId } : {}),
           ...(b.hadiah ? { hadiah: true } : {}),
           ...(b.pilihan.length ? { pilihan: b.pilihan.map((o) => ({ id: o.id, nama: o.nama, tambah: o.tambah })) } : {}),
+          ...(b.bawaan?.length ? { pilihanBawaan: b.bawaan.map((o) => o.nama) } : {}),
           qty: b.qty,
           harga: b.harga,
           catatan: b.catatan,
@@ -265,7 +275,7 @@ async function potongStokJual(tx: Prisma.TransactionClient, aktor: Aktor, jual: 
   const idBaris = await tx.saleLine.findMany({ where: { saleId: jual.id }, select: { id: true }, orderBy: { id: 'asc' } })
   const { pakai, tanpaResep } = await pemakaianJual(
     tx,
-    baris.map((b, i) => ({ lineId: idBaris[i].id, menu: b.drinkId ? [b.menuItemId, b.drinkId] : [b.menuItemId], qty: b.qty, bom: b.pilihan.flatMap((o) => (o.bomId ? [o.bomId] : [])) })),
+    baris.map((b, i) => ({ lineId: idBaris[i].id, menu: b.drinkId ? [b.menuItemId, b.drinkId] : [b.menuItemId], qty: b.qty, bom: [...b.pilihan, ...(b.bawaan ?? [])].flatMap((o) => (o.bomId ? [o.bomId] : [])) })),
   )
   const gerak = pakai.length
     ? await catatGerak(

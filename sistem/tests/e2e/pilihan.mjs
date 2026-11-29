@@ -86,8 +86,8 @@ async function tambahPilihanKlik(page, nBaris) {
 const ubin = (n) => `.lk-ubin button:has(b:text-is("${n}"))`
 const dialog = '.lk-dialog[open]'
 
-// --- Data karangan: kasir berPIN, tiga bahan bersaldo di outlet, resep dasar per menu, resep pilihan, dan satu menu
-// pembanding dengan grup wajib tanpa bawaan (dibuat langsung, karena yang diuji lewat klik adalah grup Susu). ---
+// --- Akun kasir berPIN dibuat langsung (sama dengan uji klik lain). Resep, menu, grup, dan pilihan dibuat Owner lewat
+// klik di bawah, tanpa SQL. SQL hanya dipakai untuk membaca hasil. ---
 const peranKasir = (await satu("select id from role where code='kasir'")).id
 const outlet = (await satu("select id from location where active and kind='outlet' order by id limit 1")).id
 const PIN = String(randomInt(100000, 999999))
@@ -104,28 +104,82 @@ KASIR.id = (
 const bahan = await semua('select b.product_id id, p.name from stock_balance b join product p on p.id = b.product_id where b.location_id = $1 and b.qty >= 1000 and b.value > 0 order by b.product_id limit 3', [outlet])
 const [dasar, cashew, fresh] = bahan
 const kategori = (await satu('select code from menu_category where active order by sort, code limit 1')).code
-const bom = async (kode, nama, produk, qty) => {
-  const r = await satu("insert into bom (code, name, kind, updated_at) values ($1, $2, 'menu', now()) returning id", [kode, nama])
-  await sql.query('insert into bom_line (bom_id, product_id, qty) values ($1, $2, $3)', [r.id, produk, qty])
-  return r.id
-}
-const resepCashew = await bom(`PIL-C-${tanda}`, `Resep Cashew ${tanda}`, cashew.id, 150)
-const resepFresh = await bom(`PIL-F-${tanda}`, `Resep Fresh Milk ${tanda}`, fresh.id, 150)
-const MENU = {}
-for (const w of [1440, 390]) {
-  const r = await bom(`PIL-M-${w}-${tanda}`, `Resep Iced White ${w} ${tanda}`, dasar.id, 5)
-  MENU[w] = await satu('insert into menu_item (name, category, price, bom_id, updated_at) values ($1, $2, 38000, $3, now()) returning id, name', [`Iced White ${w} ${tanda}`, kategori, r])
-}
-const pembanding = await satu('insert into menu_item (name, category, price, updated_at) values ($1, $2, 20000, now()) returning id, name', [`Teh Topping ${tanda}`, kategori])
-const gTopping = await satu("insert into menu_option_group (menu_item_id, name, required, max_select, updated_at) values ($1, 'Topping', true, 2, now()) returning id", [pembanding.id])
-await sql.query("insert into menu_option (group_id, name, price_add, updated_at) values ($1, 'Jeli', 3000, now()), ($1, 'Boba', 4000, now())", [gTopping.id])
-cek('data uji: kasir berPIN, bahan bersaldo, resep, dan menu siap', KASIR.id && bahan.length === 3 && MENU[1440].id && MENU[390].id, `bahan ${bahan.map((b) => b.name).join(', ')}`)
+cek('data uji: kasir berPIN dan tiga bahan bersaldo di outlet', KASIR.id && bahan.length === 3, `bahan ${bahan.map((b) => b.name).join(', ')}`)
 
 const qtyBahan = async (id) => Number((await satu('select qty::float8 q from stock_balance where product_id=$1 and location_id=$2', [id, outlet])).q)
+const idDari = (url) => Number(new URL(url).pathname.split('/').filter(Boolean).pop())
 
 const O = await konteks(1440, 900)
 const o = O.page
 await masukSandi(o, OWNER)
+
+// Resep pilihan lewat Resep dan BOM (KONTRAK 11 butir 178): nama, lalu satu bahan per porsi.
+async function buatResepPilihan(nama, produk, w) {
+  await buka(o, '/resep/baru?jenis=pilihan')
+  await potret(o, `resep-pilihan-baru-${w}`)
+  await o.fill('#k-name', nama)
+  await kirimKe(o, 'Buat resep pilihan', /\/resep\/\d+\?pesan=dibuat/)
+  const id = idDari(o.url())
+  await o.selectOption('#k-productId', String(produk))
+  await o.fill('#k-qty', '150')
+  await kirimKe(o, 'Simpan bahan', /pesan=bahan/)
+  return id
+}
+// Menu lewat Menu dan Harga, lalu resep menunya lewat Resep dan BOM.
+async function buatMenu(nama, harga, produk) {
+  await buka(o, '/menu/baru')
+  await o.fill('#k-name', nama)
+  await o.selectOption('#k-category', kategori)
+  await o.fill('#k-price', String(harga))
+  await kirimKe(o, 'Simpan menu', /\/menu\/\d+\?pesan=dibuat/)
+  const id = idDari(o.url())
+  if (produk) {
+    await buka(o, `/resep/baru?jenis=menu&menu=${id}`)
+    await kirimKe(o, 'Buat resep', /\/resep\/\d+\?pesan=dibuat/)
+    await o.selectOption('#k-productId', String(produk))
+    await o.fill('#k-qty', '5')
+    await kirimKe(o, 'Simpan bahan', /pesan=bahan/)
+  }
+  return { id, name: nama }
+}
+
+await o.setViewportSize({ width: 1440, height: 900 })
+const resepCashew = await buatResepPilihan(`Susu Cashew ${tanda}`, cashew.id, 1440)
+const rc = await satu('select code, kind, product_id, (select count(*)::int from menu_item m where m.bom_id = b.id) menu from bom b where id=$1', [resepCashew])
+cek('resep pilihan Cashew dibuat lewat klik: jenis pilihan, kode RP, tanpa menu dan produk hasil', rc.kind === 'pilihan' && /^RP-\d{4}-\d{4}$/.test(rc.code) && rc.product_id === null && rc.menu === 0, JSON.stringify(rc))
+const isiResep = await teks(o)
+cek('rincian resep pilihan: jenis Resep pilihan, belum dipasang, bahan 150', isiResep.includes('Resep pilihan') && isiResep.includes('Belum dipasang ke pilihan mana pun') && isiResep.includes(cashew.name))
+await potret(o, 'resep-pilihan-rincian-1440')
+await o.setViewportSize({ width: 390, height: 844 })
+const resepFresh = await buatResepPilihan(`Fresh Milk ${tanda}`, fresh.id, 390)
+await potret(o, 'resep-pilihan-rincian-390')
+await buka(o, '/resep?jenis=pilihan')
+const daftarResep = await teks(o)
+const jenisBaris = await o.locator('td[data-label="Jenis"]').allTextContents()
+cek('daftar resep tersaring jenis Resep pilihan memuat kedua resep', daftarResep.includes(`Susu Cashew ${tanda}`) && daftarResep.includes(`Fresh Milk ${tanda}`) && jenisBaris.length >= 2 && jenisBaris.every((x) => x.trim() === 'Resep pilihan'), jenisBaris.join(', '))
+cek('390px daftar resep: tanpa luapan', (await luapan(o)) <= 1)
+await potret(o, 'resep-daftar-pilihan-390')
+await o.setViewportSize({ width: 1440, height: 900 })
+await buka(o, '/resep?jenis=pilihan')
+await potret(o, 'resep-daftar-pilihan-1440')
+
+const MENU = {}
+for (const w of [1440, 390]) MENU[w] = await buatMenu(`Iced White ${w} ${tanda}`, 38000, dasar.id)
+// Menu pembanding dengan grup wajib tanpa bawaan, untuk uji penolakan di dialog kasir.
+const pembanding = await buatMenu(`Teh Topping ${tanda}`, 20000, null)
+await buka(o, `/menu/${pembanding.id}`)
+await o.fill('#k-grup-name', 'Topping')
+await o.selectOption('#k-grup-maxSelect', '2')
+await o.check('#k-grup-required')
+await kirimKe(o, 'Tambah grup', /\/menu\/\d+\/pilihan\/\d+\?pesan=dibuat/)
+for (const [n, [nama, harga]] of [['Jeli', '3000'], ['Boba', '4000']].entries()) {
+  await o.fill('#k-pilihan-name', nama)
+  await o.fill('#k-pilihan-priceAdd', harga)
+  await tambahPilihanKlik(o, n + 1)
+}
+const menuSiap = await semua('select m.id, m.price::int harga, b.kind from menu_item m left join bom b on b.id = m.bom_id where m.id = any($1::int[]) order by m.id', [[MENU[1440].id, MENU[390].id, pembanding.id]])
+cek('menu dan resep menu dibuat lewat klik', menuSiap.length === 3 && menuSiap[0].kind === 'menu' && menuSiap[1].kind === 'menu' && menuSiap[2].kind === null && menuSiap[0].harga === 38000, JSON.stringify(menuSiap))
+
 const K = await konteks(1440, 900)
 const kp = K.page
 await masukPin(kp, KASIR.nama, KASIR.pin)
@@ -180,7 +234,9 @@ for (const [w, h] of [
     JSON.stringify(opsi),
   )
   const isiGrup = await teks(o)
-  cek(`${w}px admin: daftar pilihan menampilkan tambahan dan resep`, isiGrup.includes('+Rp 5.000') && isiGrup.includes(`Resep Cashew ${tanda}`) && isiGrup.includes('Bawaan'))
+  const resepDipakai = await o.locator('#k-pilihan-bomId option').allTextContents()
+  cek(`${w}px admin: pilihan resep hanya resep pilihan dan resep menu`, resepDipakai.some((x) => x.includes(`Susu Cashew ${tanda}`) && x.includes('resep pilihan')) && resepDipakai.every((x) => x === 'Tanpa resep' || /resep (pilihan|menu)/.test(x)), resepDipakai.slice(0, 4).join(' | '))
+  cek(`${w}px admin: daftar pilihan menampilkan tambahan dan resep`, isiGrup.includes('+Rp 5.000') && isiGrup.includes(`Susu Cashew ${tanda}`) && isiGrup.includes('Bawaan'))
   cek(`${w}px admin: halaman grup tanpa luapan`, (await luapan(o)) <= 1)
   await potret(o, `admin-grup-${w}`)
   // Ubah pilihan: kartu ubah memuat tombol status; Fresh Milk dinonaktifkan lalu diaktifkan lagi lewat klik.
@@ -195,6 +251,8 @@ for (const [w, h] of [
   await kirimKe(o, 'Aktifkan Fresh Milk', /pesan=aktif/)
   const hidup = await satu('select active from menu_option where id=$1', [opsi[0].id])
   cek(`${w}px admin: Fresh Milk nonaktif lalu aktif lagi lewat klik`, mati.active === false && hidup.active === true, JSON.stringify({ mati, hidup }))
+  await buka(o, `/resep/${resepCashew}`)
+  cek(`${w}px resep pilihan: rincian menyebut pilihan dan menu yang memakainya`, (await teks(o)).includes(`Cashew (${m.name}, grup Susu)`))
   await buka(o, `/menu/${m.id}`)
   const isiMenu = await o.textContent('section[aria-labelledby="j-pilihan"]')
   cek(`${w}px admin: bagian Pilihan menyebut grup, aturan, dan pilihan aktif`, isiMenu?.includes('Susu') && isiMenu.includes('wajib, pilih 1') && isiMenu.includes('Fresh Milk (bawaan) tanpa tambahan') && isiMenu.includes('Cashew +Rp 5.000'), isiMenu?.slice(0, 300))

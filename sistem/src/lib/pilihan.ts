@@ -15,6 +15,8 @@ const MENU = 'menu.menu'
 const PERISTIWA = 'menu.pilihan'
 
 export const MAKS_PILIH = 5
+// Jenis bom yang boleh dipasang ke pilihan.
+export const JENIS_RESEP_PILIHAN = ['pilihan', 'menu']
 export const BATAS_TAMBAHAN = 1_000_000n
 
 const nama = (label: string) => z.string().trim().min(2, `${label} minimal 2 huruf.`).max(40, `${label} paling panjang 40 huruf.`)
@@ -55,14 +57,14 @@ async function periksaBawaan(tx: Tx, grup: { id: number; name: string; maxSelect
   if (n > grup.maxSelect) throw new GalatAturan(`Grup ${grup.name} paling banyak ${grup.maxSelect} pilihan, jadi pilihan bawaannya juga paling banyak ${grup.maxSelect}. Lepas tanda bawaan pilihan lain dulu.`, 'isDefault')
 }
 
-// Resep pilihan harus resep menu (bom berjenis menu) yang aktif. Resep lama yang sudah nonaktif boleh tetap dipakai
-// selama tidak diganti.
+// Resep pilihan harus resep pilihan (bom berjenis pilihan, KONTRAK 11 butir 178) atau resep menu yang aktif. Resep lama
+// yang sudah nonaktif boleh tetap dipakai selama tidak diganti. BOM assembly ditolak.
 async function bacaResep(tx: Tx, isian: string, lama: number | null) {
   if (!isian) return null
   const id = Number(isian)
   if (id === lama) return id
   const b = await tx.bom.findUnique({ where: { id }, select: { kind: true, active: true } })
-  if (!b || b.kind !== 'menu') throw new GalatAturan('Resep tidak ditemukan. Pilih resep menu.', 'bomId')
+  if (!b || !JENIS_RESEP_PILIHAN.includes(b.kind)) throw new GalatAturan('Resep tidak ditemukan. Pilih resep pilihan atau resep menu.', 'bomId')
   if (!b.active) throw new GalatAturan('Resep itu sedang nonaktif. Pilih resep yang aktif.', 'bomId')
   return id
 }
@@ -247,3 +249,8 @@ export async function grupKasir(db: DbAtauTx, menuIds: number[]) {
   }
   return hasil
 }
+
+// Pilihan bawaan grup wajib (KONTRAK 11 butir 179). Baris paket set dan hadiah promo tidak memakai pilihan dan harganya
+// tidak berubah, tetapi stok dan HPP-nya memakai pilihan bawaan tiap grup wajib menu itu, supaya menu yang resep dasarnya
+// tanpa susu tetap memotong susu bawaannya. Grup opsional dan grup wajib tanpa bawaan tidak menambah apa pun.
+export const bawaanWajib = (grup: GrupServer[]) => grup.filter((g) => g.wajib).flatMap((g) => g.pilihan.filter((p) => p.bawaan).slice(0, g.maks))

@@ -119,14 +119,11 @@ describe('pilihan tambahan dengan basis data', () => {
     assert.deepEqual(await periksaSaldo(db), [], 'saldo cocok dengan ledger')
     assert.equal(await periksaRantai(db), 0, 'kartu stok tidak putus')
   }
-  // Resep menu lewat modul Resep wajib terikat ke satu menu, jadi resep pilihan dibuat langsung sebagai data karangan
-  // (bom berjenis menu tanpa menu, bentuk yang juga dihasilkan impor ESB untuk formula yang tidak cocok dengan menu).
+  // Resep menu untuk menu tertentu, atau resep pilihan (bom.kind pilihan, KONTRAK 11 butir 178) bila tanpa menu.
   const resep = async (namaResep: string, isi: [string, string][], menuItemId?: number) => {
-    const id = menuItemId
-      ? (await tambahResep(db, k(owner), owner, { kind: 'menu', name: namaResep, menuItemId: String(menuItemId) })).id
-      : (await db.bom.create({ data: { code: `RM-UJI-${namaResep.length}-${Math.random().toString(36).slice(2, 7)}`, name: namaResep, kind: 'menu' } })).id
-    for (const [x, q] of isi) await simpanBahan(db, k(owner), owner, id, { productId: String(bahan[x]), qty: q })
-    return id
+    const r = menuItemId ? await tambahResep(db, k(owner), owner, { kind: 'menu', name: namaResep, menuItemId: String(menuItemId) }) : await tambahResep(db, k(owner), owner, { kind: 'pilihan', name: namaResep })
+    for (const [x, q] of isi) await simpanBahan(db, k(owner), owner, r.id, { productId: String(bahan[x]), qty: q })
+    return r.id
   }
 
   before(async () => {
@@ -171,6 +168,13 @@ describe('pilihan tambahan dengan basis data', () => {
     const rSusu = await resep('Resep susu fresh', [['SUSU', '150']])
     const rCashew = await resep('Resep susu cashew', [['CASHEW', '150']])
     const rShot = await resep('Resep extra shot', [['KOPI', '18']])
+    // Resep pilihan dibuat lewat modul Resep tanpa menu dan tanpa produk hasil, berkode RP.
+    const rp = (await db.bom.findUniqueOrThrow({ where: { id: rCashew }, include: { menuItems: true } }))!
+    assert.deepEqual([rp.kind, rp.productId, rp.menuItems.length], ['pilihan', null, 0])
+    assert.match(rp.code, /^RP-\d{4}-\d{4}$/)
+    assert.equal(await db.auditLog.count({ where: { action: 'resep.tambah', docId: String(rCashew), summary: { contains: 'resep pilihan' } } }), 1)
+    await assert.rejects(() => tambahResep(db, k(owner), owner, { kind: 'pilihan', name: 'X' }))
+    await assert.rejects(() => tambahResep(db, k(kasir), kasir, { kind: 'pilihan', name: 'Resep kasir' }), (e: unknown) => e instanceof GalatIzin)
     await assert.rejects(() => tambahGrup(db, k(kasir), kasir, iced, { name: 'Susu', maxSelect: '1' }), (e: unknown) => e instanceof GalatIzin)
     susu = (await tambahGrup(db, k(owner), owner, iced, { name: 'Susu', required: 'on', maxSelect: '1' })).id
     await galat(() => tambahGrup(db, k(owner), owner, iced, { name: 'susu', maxSelect: '1' }), /Nama grup sudah dipakai/)
@@ -185,7 +189,9 @@ describe('pilihan tambahan dengan basis data', () => {
     await assert.rejects(() => tambahPilihan(db, k(kasir), kasir, susu, { name: 'Soy', priceAdd: '0' }), (e: unknown) => e instanceof GalatIzin)
     opsi.shot = (await tambahPilihan(db, k(admin), admin, tambahan, { name: 'Extra shot', priceAdd: '6000', bomId: String(rShot) })).id
     opsi.aren = (await tambahPilihan(db, k(admin), admin, tambahan, { name: 'Gula aren', priceAdd: '3000' })).id
-    // Resep assembly tidak boleh dipakai pilihan.
+    // BOM assembly dan resep yang tidak ada tidak boleh dipakai pilihan; resep menu boleh.
+    const assembly = await db.bom.create({ data: { code: `BA-UJI-${Date.now()}`, name: 'Sirup aren uji', kind: 'assembly' } })
+    await galat(() => ubahPilihan(db, k(owner), owner, opsi.aren, { name: 'Gula aren', priceAdd: '3000', bomId: String(assembly.id) }), /Resep tidak ditemukan. Pilih resep pilihan atau resep menu./)
     await galat(() => ubahPilihan(db, k(owner), owner, opsi.aren, { name: 'Gula aren', priceAdd: '3000', bomId: '999999' }), /Resep tidak ditemukan/)
     const u = await ubahPilihan(db, k(owner), owner, opsi.distilled, { name: 'Distilled', priceAdd: '10.000', sort: '9' })
     assert.equal(u.berubah, 1)
@@ -355,5 +361,44 @@ describe('pilihan tambahan dengan basis data', () => {
     await ubahStatusPilihan(db, k(owner), owner, opsi.cashew, true)
     await voidPenjualan(db, k(owner), owner, j.id, { alasan: 'Uji nonaktif' })
     assert.equal(await db.auditLog.count({ where: { action: 'menu.pilihan', summary: { startsWith: 'Menonaktifkan' } } }), 4)
+  })
+
+  test('paket set berisi menu bergrup wajib: harga paket tetap, tanpa sale_line_option, resep pilihan bawaan ikut terpotong dan ber-HPP', async () => {
+    const paket = await db.menuSet.create({ data: { name: 'Pagi Iced', mainItemId: toko.menu.Croissant, drinkItemId: iced, normalPrice: 63000n, price: 50000n } })
+    const awal = { susu: await qty('SUSU'), cashew: await qty('CASHEW'), kopi: await qty('KOPI') }
+    const harap = hitungKeranjang([{ harga: 50000, qty: 2, jenis: 'paket' }], 0, biaya)
+    const j = await simpanPenjualan(db, k(kasir), kasir, { mode: 'takeaway', baris: [{ menuSetId: paket.id, qty: 2 }], bayar: [{ metodeId: toko.metode.QRIS, jumlah: harap.total }], totalLayar: harap.total })
+    const s = (await ambilPenjualan(db, owner, j.id))!
+    assert.deepEqual([s.sub, Number(s.saleLines[0].price), s.saleLines[0].options.length], [100000n, 50000, 0], 'harga paket tidak berubah dan tidak ada pilihan tersimpan')
+    // Fresh Milk bawaan grup wajib Susu: 150 ml x 2. Cashew (bukan bawaan) tidak terpotong. Resep dasar: kopi 18 x 2.
+    assert.equal(await qty('SUSU'), awal.susu - 300)
+    assert.equal(await qty('CASHEW'), awal.cashew)
+    assert.equal(await qty('KOPI'), awal.kopi - 36)
+    assert.equal(s.hpp, 2n * (18n * 300n + 750n + 150n * 20n))
+    const a = await db.auditLog.findFirstOrThrow({ where: { action: 'penjualan.simpan', docId: String(j.id) } })
+    assert.deepEqual((a.afterJson as { baris: { pilihanBawaan?: string[] }[] }).baris[0].pilihanBawaan, ['Fresh Milk'])
+    await voidPenjualan(db, k(owner), owner, j.id, { alasan: 'Uji paket' })
+    assert.equal(await qty('SUSU'), awal.susu)
+    await bersih()
+  })
+
+  test('hadiah promo menu bergrup wajib: baris gratis memotong resep pilihan bawaan; grup opsional tidak ikut', async () => {
+    // Grup opsional Tambahan diaktifkan lagi dengan Extra shot sebagai bawaan: grup opsional tidak dipakai pada hadiah.
+    await ubahStatusGrup(db, k(owner), owner, tambahan, true)
+    await ubahPilihan(db, k(owner), owner, opsi.shot, { name: 'Extra shot', priceAdd: '6000', bomId: String((await db.menuOption.findUniqueOrThrow({ where: { id: opsi.shot } })).bomId), isDefault: 'on' })
+    const promo = await db.promo.create({ data: { name: 'Gratis Iced White', kind: 'hadiah', giftItemId: iced } })
+    const awal = { susu: await qty('SUSU'), kopi: await qty('KOPI') }
+    const j = await simpanPenjualan(db, k(kasir), kasir, { mode: 'takeaway', baris: [{ menuItemId: toko.menu.Americano, qty: 1 }], bayar: [{ metodeId: toko.metode.Tunai, jumlah: 500000 }] })
+    const s = (await ambilPenjualan(db, owner, j.id))!
+    const hadiah = s.saleLines.find((l) => l.promoGift)!
+    assert.deepEqual([hadiah.name, Number(hadiah.price), hadiah.options.length, s.sub], ['Iced White', 0, 0, 22000n])
+    // Hadiah: kopi 18 dari resep dasar dan susu 150 dari Fresh Milk bawaan; extra shot (grup opsional) tidak.
+    assert.equal(await qty('SUSU'), awal.susu - 150)
+    assert.equal(await qty('KOPI'), awal.kopi - 18)
+    assert.equal(hadiah.hpp, 18n * 300n + 750n + 150n * 20n)
+    await voidPenjualan(db, k(owner), owner, j.id, { alasan: 'Uji hadiah' })
+    assert.equal(await qty('SUSU'), awal.susu)
+    await db.promo.update({ where: { id: promo.id }, data: { active: false } })
+    await bersih()
   })
 })

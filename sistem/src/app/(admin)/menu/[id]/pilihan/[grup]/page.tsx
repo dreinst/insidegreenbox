@@ -8,7 +8,7 @@ import { db } from '@/lib/db'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
 import { formatRupiah } from '@/lib/master'
-import { aturanGrup, teksTambahan } from '@/lib/pilihan'
+import { JENIS_RESEP_PILIHAN, aturanGrup, teksTambahan } from '@/lib/pilihan'
 import { statusGrupAksi, statusPilihanAksi, tambahPilihanAksi, ubahGrupAksi, ubahPilihanAksi } from '../../../aksi'
 import { medanGrup, medanPilihan } from '../../../medan'
 
@@ -35,17 +35,20 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
   if (!g || g.menuItemId !== id) notFound()
   const bolehUbah = punyaIzin(p.izin, 'menu.menu', 'U')
   const diubah = g.options.find((o) => o.id === Number(ubah))
-  // Resep yang bisa dipakai pilihan: resep menu (bom berjenis menu) yang aktif, ditambah resep yang sedang dipakai pilihan
-  // yang diubah walau sudah nonaktif.
+  // Resep yang bisa dipakai pilihan: resep pilihan dan resep menu yang aktif (resep pilihan lebih dulu), ditambah resep
+  // yang sedang dipakai pilihan yang diubah walau sudah nonaktif. BOM assembly tidak ikut.
   const resep = bolehUbah
     ? await db.bom.findMany({
-        where: { kind: 'menu', OR: [{ active: true }, ...(diubah?.bomId ? [{ id: diubah.bomId }] : [])] },
-        orderBy: { name: 'asc' },
+        where: { kind: { in: JENIS_RESEP_PILIHAN }, OR: [{ active: true }, ...(diubah?.bomId ? [{ id: diubah.bomId }] : [])] },
+        orderBy: [{ kind: 'desc' }, { name: 'asc' }],
         take: 1000,
-        select: { id: true, code: true, name: true, active: true, menuItems: { select: { name: true }, take: 1 } },
+        select: { id: true, code: true, name: true, kind: true, active: true, menuItems: { select: { name: true }, take: 1 } },
       })
     : []
-  const pilihanResep = resep.map((b) => ({ nilai: String(b.id), label: `${b.name} (${b.code})${b.menuItems.length ? `, resep menu ${b.menuItems[0].name}` : ''}${b.active ? '' : ', nonaktif'}` }))
+  const pilihanResep = resep.map((b) => ({
+    nilai: String(b.id),
+    label: `${b.name} (${b.code})${b.kind === 'pilihan' ? ', resep pilihan' : b.menuItems.length ? `, resep menu ${b.menuItems[0].name}` : ', resep menu'}${b.active ? '' : ', nonaktif'}`,
+  }))
   const dasar = `/menu/${id}/pilihan/${grupId}`
   return (
     <>
@@ -180,7 +183,7 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
               <FormMaster key={`tambah-${g.options.length}`} aksi={tambahPilihanAksi.bind(null, id, grupId)} medan={medanPilihan(pilihanResep)} tombol="Tambah pilihan" />
             )}
             <p className="redup kecil">
-              Resep pilihan berisi bahan yang ditambahkan pilihan itu, misalnya 150 ml susu cashew. Untuk mengganti susu, buat resep menu dasar tanpa susu dan beri pilihan bawaan bertambahan 0 yang membawa resep susu biasa.
+              Resep pilihan berisi bahan yang ditambahkan pilihan itu, misalnya 150 ml susu cashew. Buat lewat <Link href="/resep/baru?jenis=pilihan">Resep dan BOM, Buat resep pilihan</Link>. Untuk mengganti susu, buat resep menu dasar tanpa susu dan beri pilihan bawaan bertambahan 0 yang membawa resep susu biasa.
             </p>
           </section>
         ) : null}

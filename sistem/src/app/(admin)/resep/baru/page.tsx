@@ -12,7 +12,26 @@ export const metadata: Metadata = { title: 'Buat resep atau BOM' }
 export default async function ResepBaru({ searchParams }: { searchParams: Promise<{ jenis?: string; menu?: string }> }) {
   await wajibIzin('stok.resep', 'T')
   const s = await searchParams
-  const jenis = s.jenis === 'assembly' ? 'assembly' : 'menu'
+  const jenis = s.jenis === 'assembly' ? 'assembly' : s.jenis === 'pilihan' ? 'pilihan' : 'menu'
+  // Resep pilihan (KONTRAK 11 butir 178): cukup nama; bahannya per porsi diisi di layar berikutnya.
+  if (jenis === 'pilihan') {
+    return (
+      <>
+        <KepalaHalaman
+          judul="Buat resep pilihan"
+          keterangan="Resep untuk pilihan tambahan menu, misalnya 150 ml susu cashew. Tidak terikat ke menu; pasang resep ini di pilihan lewat Menu dan Harga."
+          jejak={{ href: '/resep', label: 'Resep dan BOM' }}
+        >
+          <Link href="/resep/baru?jenis=menu" className="btn sekunder">
+            Buat resep menu
+          </Link>
+        </KepalaHalaman>
+        <section className="kartu">
+          <FormMaster aksi={tambahResepAksi.bind(null, 'pilihan')} medan={[{ jenis: 'teks', nama: 'name', label: 'Nama resep', wajib: true, maxLength: 80, placeholder: 'Susu cashew 150 ml' }]} tombol="Buat resep pilihan" />
+        </section>
+      </>
+    )
+  }
   if (jenis === 'menu') {
     const menu = await menuBelumBerresep(db)
     const awal = menu.find((m) => String(m.id) === s.menu)

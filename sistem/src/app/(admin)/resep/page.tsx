@@ -55,6 +55,9 @@ export default async function DaftarResep({ searchParams }: { searchParams: Prom
             <Link href="/resep/baru?jenis=assembly" className="btn sekunder">
               Buat BOM assembly
             </Link>
+            <Link href="/resep/baru?jenis=pilihan" className="btn sekunder">
+              Buat resep pilihan
+            </Link>
           </>
         ) : null}
       </KepalaHalaman>
@@ -83,6 +86,7 @@ export default async function DaftarResep({ searchParams }: { searchParams: Prom
             <option value="">Semua jenis</option>
             <option value="menu">{JENIS_RESEP.menu}</option>
             <option value="assembly">{JENIS_RESEP.assembly}</option>
+            <option value="pilihan">{JENIS_RESEP.pilihan}</option>
           </select>
         </div>
         <div className="kolom">
@@ -153,7 +157,7 @@ export default async function DaftarResep({ searchParams }: { searchParams: Prom
                     </td>
                     <td data-label="Jenis">{JENIS_RESEP[r.kind as keyof typeof JENIS_RESEP] ?? r.kind}</td>
                     <td data-label="Untuk">
-                      {r.kind === 'menu' ? (menu?.name ?? '-') : r.product ? `${formatQty(r.outputQty)} ${r.product.baseUnit.symbol} ${r.product.name}` : '-'}
+                      {r.kind === 'menu' ? (menu?.name ?? '-') : r.kind === 'pilihan' ? `${r._count.menuOptions} pilihan tambahan` : r.product ? `${formatQty(r.outputQty)} ${r.product.baseUnit.symbol} ${r.product.name}` : '-'}
                     </td>
                     <td data-label="Bahan" className="angka">
                       {r.bomLines.length}
@@ -161,7 +165,7 @@ export default async function DaftarResep({ searchParams }: { searchParams: Prom
                     {lihatNilai ? (
                       <>
                         <td data-label="HPP" className="angka">
-                          {h ? (r.kind === 'menu' ? formatNilai(h.total) : `${formatNilai(h.total)} per batch`) : '-'}
+                          {h ? (r.kind !== 'assembly' ? formatNilai(h.total) : `${formatNilai(h.total)} per batch`) : '-'}
                           {h && r.kind === 'assembly' && r.product ? (
                             <small className="redup blok">
                               {formatHarga(h.perSatuan)} per {r.product.baseUnit.symbol}
