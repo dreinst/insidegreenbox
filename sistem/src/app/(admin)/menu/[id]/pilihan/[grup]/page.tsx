@@ -137,12 +137,9 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
                     </td>
                     {bolehUbah ? (
                       <td className="sel-aksi">
-                        <Link href={`${dasar}?ubah=${o.id}#j-form-pilihan`}>Ubah</Link>
-                        {o.active ? (
-                          <FormStatusMaster aksi={statusPilihanAksi.bind(null, id, grupId, o.id, false)} aktif label={`Nonaktifkan ${o.name}`} konfirmasi={`Nonaktifkan pilihan ${o.name}?`} />
-                        ) : (
-                          <FormStatusMaster aksi={statusPilihanAksi.bind(null, id, grupId, o.id, true)} aktif={false} label={`Aktifkan ${o.name}`} />
-                        )}
+                        <Link href={`${dasar}?ubah=${o.id}#j-form-pilihan`} aria-label={`Ubah atau nonaktifkan ${o.name}`}>
+                          Ubah
+                        </Link>
                       </td>
                     ) : null}
                   </tr>
@@ -165,6 +162,15 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
                   medan={medanPilihan(pilihanResep, { name: diubah.name, priceAdd: String(diubah.priceAdd), bomId: diubah.bomId ? String(diubah.bomId) : '', isDefault: diubah.isDefault, sort: String(diubah.sort) })}
                   tombol="Simpan pilihan"
                 />
+                <h3 className="pilihan-sub">Status pilihan</h3>
+                <p>
+                  <Lencana aktif={diubah.active} /> <span className="redup">Pilihan nonaktif tidak tampil di dialog kasir.</span>
+                </p>
+                {diubah.active ? (
+                  <FormStatusMaster aksi={statusPilihanAksi.bind(null, id, grupId, diubah.id, false)} aktif label={`Nonaktifkan ${diubah.name}`} konfirmasi={`Nonaktifkan pilihan ${diubah.name}?`} />
+                ) : (
+                  <FormStatusMaster aksi={statusPilihanAksi.bind(null, id, grupId, diubah.id, true)} aktif={false} label={`Aktifkan ${diubah.name}`} />
+                )}
                 <p>
                   <Link href={dasar}>Batal ubah, kembali ke tambah pilihan</Link>
                 </p>

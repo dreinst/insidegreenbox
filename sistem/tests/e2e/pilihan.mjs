@@ -183,6 +183,18 @@ for (const [w, h] of [
   cek(`${w}px admin: daftar pilihan menampilkan tambahan dan resep`, isiGrup.includes('+Rp 5.000') && isiGrup.includes(`Resep Cashew ${tanda}`) && isiGrup.includes('Bawaan'))
   cek(`${w}px admin: halaman grup tanpa luapan`, (await luapan(o)) <= 1)
   await potret(o, `admin-grup-${w}`)
+  // Ubah pilihan: kartu ubah memuat tombol status; Fresh Milk dinonaktifkan lalu diaktifkan lagi lewat klik.
+  await Promise.all([o.waitForURL(/\?ubah=\d+/, { timeout: 30000 }), o.click(`a[aria-label="Ubah atau nonaktifkan Fresh Milk"]`)])
+  await o.waitForLoadState('networkidle')
+  cek(`${w}px admin: formulir ubah Fresh Milk terisi`, (await o.inputValue('#k-pilihan-name')) === 'Fresh Milk' && (await o.isChecked('#k-pilihan-isDefault')))
+  await potret(o, `admin-ubah-pilihan-${w}`)
+  await kirimKe(o, 'Nonaktifkan Fresh Milk', /pesan=nonaktif/)
+  const mati = await satu('select active from menu_option where id=$1', [opsi[0].id])
+  await Promise.all([o.waitForURL(/\?ubah=\d+/, { timeout: 30000 }), o.click(`a[aria-label="Ubah atau nonaktifkan Fresh Milk"]`)])
+  await o.waitForLoadState('networkidle')
+  await kirimKe(o, 'Aktifkan Fresh Milk', /pesan=aktif/)
+  const hidup = await satu('select active from menu_option where id=$1', [opsi[0].id])
+  cek(`${w}px admin: Fresh Milk nonaktif lalu aktif lagi lewat klik`, mati.active === false && hidup.active === true, JSON.stringify({ mati, hidup }))
   await buka(o, `/menu/${m.id}`)
   const isiMenu = await o.textContent('section[aria-labelledby="j-pilihan"]')
   cek(`${w}px admin: bagian Pilihan menyebut grup, aturan, dan pilihan aktif`, isiMenu?.includes('Susu') && isiMenu.includes('wajib, pilih 1') && isiMenu.includes('Fresh Milk (bawaan) tanpa tambahan') && isiMenu.includes('Cashew +Rp 5.000'), isiMenu?.slice(0, 300))
@@ -190,7 +202,7 @@ for (const [w, h] of [
   await o.locator('#j-pilihan').scrollIntoViewIfNeeded()
   await potret(o, `admin-menu-pilihan-${w}`)
   const audit = Number((await satu("select count(*)::int n from audit_log where action='menu.pilihan' and doc_type='menu_item' and doc_id=$1", [String(m.id)])).n)
-  cek(`${w}px admin: audit menu.pilihan tercatat untuk grup dan dua pilihan`, audit === 3, `n=${audit}`)
+  cek(`${w}px admin: audit menu.pilihan tercatat untuk grup, dua pilihan, nonaktif, dan aktif`, audit === 5, `n=${audit}`)
 
   // 4. Kasir: ketuk menu membuka dialog dengan Fresh Milk tercentang.
   await buka(kp, '/kasir')
