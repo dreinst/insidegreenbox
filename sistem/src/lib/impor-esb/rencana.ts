@@ -10,6 +10,23 @@ import type { DataEsb, FormulaEsb, MenuEsb, ProdukEsb } from './baca'
 
 // Satuan: tanpa peduli huruf besar dan spasi ("batch@1200ml" sama dengan "batch @1200ML").
 export const kunciSatuan = (s: string) => s.toLowerCase().replace(/\s+/g, '')
+// Padanan satuan ESB dan satuan sistem (aturan 1 sesudah putaran 1): GR = gram, ML = mililiter, KG = kilogram,
+// LITER = liter, PCS = pcs, tanpa peduli huruf besar. Padanan lain tidak ditebak.
+export const PADANAN_SATUAN: Record<string, string> = { gr: 'gram', ml: 'mililiter', kg: 'kilogram', liter: 'liter', pcs: 'pcs' }
+export const kanonSatuan = (s: string) => PADANAN_SATUAN[kunciSatuan(s)] ?? kunciSatuan(s)
+
+// Peta satuan sistem: dicari menurut nama persis (tanpa huruf besar dan spasi) dulu, lalu menurut padanan. Bila dua
+// satuan berpadanan sama (misalnya `GR` dan `gram` sudah sama-sama ada), yang dicatat lebih dulu yang dipakai.
+export function petaSatuan<T>(daftar: { name: string; nilai: T }[]) {
+  const persis = new Map<string, T>()
+  const kanon = new Map<string, T>()
+  const tambah = (name: string, nilai: T) => {
+    if (!persis.has(kunciSatuan(name))) persis.set(kunciSatuan(name), nilai)
+    if (!kanon.has(kanonSatuan(name))) kanon.set(kanonSatuan(name), nilai)
+  }
+  for (const d of daftar) tambah(d.name, d.nilai)
+  return { cari: (name: string) => persis.get(kunciSatuan(name)) ?? kanon.get(kanonSatuan(name)), tambah }
+}
 // Produk, kategori, resep, paket, pemasok: tanpa peduli huruf besar, spasi ganda dirapatkan.
 export const kunciNama = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 // Menu: tanpa peduli huruf besar, spasi, dan tanda baca ("Beef-Sando" sama dengan "beef sando").
@@ -133,20 +150,21 @@ function pasangkanPaket(menuPaket: MenuEsb[], paket: { idEsb: number; nama: stri
 
 export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
   // --- Satuan ---
-  const satuanAda = new Map(k.satuan.map((s) => [kunciSatuan(s.name), s.name]))
-  const satuanRencana = new Map<string, string>(satuanAda)
+  const satuanAda = petaSatuan(k.satuan.map((s) => ({ name: s.name, nilai: s.name })))
+  const satuanRencana = petaSatuan(k.satuan.map((s) => ({ name: s.name, nilai: s.name })))
+  const namaSatuan = (s: string) => satuanRencana.cari(s) ?? s
   const satuan: Rencana['satuan'] = { baru: [], dilewati: [] }
   const calonSatuan = [...data.satuan.map((s) => ({ nama: s.nama, aktif: s.aktif })), ...data.produk.flatMap((p) => p.satuan.map((s) => ({ nama: s.nama, aktif: true })))]
   const sudahDicek = new Set<string>()
   for (const s of calonSatuan) {
-    const kunci = kunciSatuan(s.nama)
+    const kunci = kanonSatuan(s.nama)
     if (!kunci || sudahDicek.has(kunci)) continue
     sudahDicek.add(kunci)
-    const ada = satuanAda.get(kunci)
+    const ada = satuanAda.cari(s.nama)
     if (ada) satuan.dilewati.push({ nama: s.nama, alasan: ada === s.nama ? 'sudah ada' : `sudah ada sebagai ${ada}` })
     else {
       satuan.baru.push({ name: s.nama, symbol: s.nama, active: s.aktif })
-      satuanRencana.set(kunci, s.nama)
+      satuanRencana.tambah(s.nama, s.nama)
     }
   }
 
@@ -184,7 +202,7 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
     if (adaKode || adaNama) {
       const ada = (adaKode ?? adaNama)!
       produk.dilewati.push({ nama: p.nama, alasan: adaKode ? 'sudah diimpor' : `nama sudah dipakai produk ${ada.code}` })
-      if (kunciSatuan(ada.satuanDasar) === kunciSatuan(dasar)) produkPakai.set(kunci, { nama: ada.name, satuanDasar: ada.satuanDasar, esb: p })
+      if (kanonSatuan(ada.satuanDasar) === kanonSatuan(dasar)) produkPakai.set(kunci, { nama: ada.name, satuanDasar: ada.satuanDasar, esb: p })
       else produkGagal.set(kunci, `produk ${ada.code} di sistem bersatuan dasar ${ada.satuanDasar}, di ESB ${dasar}`)
       continue
     }
@@ -199,7 +217,7 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
         produk.konversiNonaktif++
         continue
       }
-      konversi.push({ satuan: satuanRencana.get(kunciSatuan(s.nama)) ?? s.nama, faktor: s.faktor, beli: s.beli, bawaan: s.beli })
+      konversi.push({ satuan: namaSatuan(s.nama), faktor: s.faktor, beli: s.beli, bawaan: s.beli })
     }
     const nama = p.nama.slice(0, 80)
     produk.baru.push({
@@ -207,12 +225,12 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
       name: nama,
       kind: jenis,
       kategori: p.subkategori ? kategoriAda.get(kunciNama(p.subkategori))! : '',
-      satuanDasar: satuanRencana.get(kunciSatuan(dasar)) ?? dasar,
+      satuanDasar: namaSatuan(dasar),
       purchasable: p.bisaDibeli,
       active: p.aktif,
       konversi: konversi.filter((x) => x.faktor.gt(0)),
     })
-    produkPakai.set(kunci, { nama, satuanDasar: satuanRencana.get(kunciSatuan(dasar)) ?? dasar, esb: p })
+    produkPakai.set(kunci, { nama, satuanDasar: namaSatuan(dasar), esb: p })
   }
   for (const c of new Set(data.produk.map((p) => p.subkategori).filter(Boolean))) {
     if (!kategoriProduk.baru.some((b) => kunciNama(b.name) === kunciNama(c))) kategoriProduk.dilewati.push({ nama: c, alasan: 'sudah ada' })

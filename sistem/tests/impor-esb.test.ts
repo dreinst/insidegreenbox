@@ -8,7 +8,7 @@ import type { Db } from '../src/lib/db'
 import { isiMetodeBayar } from '../src/lib/impor-menu'
 import { bacaFolderEsb, rupiahApi, type DataEsb } from '../src/lib/impor-esb/baca'
 import { cetakRencana, pathLembarSah, susunLembarOpname, tulisLembarOpname } from '../src/lib/impor-esb/cetak'
-import { bacaKeadaan, kunciMenu, kunciSatuan, susunRencana, type Rencana } from '../src/lib/impor-esb/rencana'
+import { bacaKeadaan, kanonSatuan, kunciMenu, kunciSatuan, petaSatuan, susunRencana, type Rencana } from '../src/lib/impor-esb/rencana'
 import { terapkanRencana } from '../src/lib/impor-esb/terapkan'
 import { isiBawaanStok } from '../src/lib/stok/bawaan'
 import { siapkanDbUji } from './db-uji'
@@ -32,6 +32,9 @@ before(async () => {
   await db.menuItem.create({ data: { name: 'Kopi Susu Tiruan', category: 'kopi', price: 25000n } })
   await db.menuItem.create({ data: { name: 'Menu Lama Tiruan', category: 'kopi', price: 18000n } })
   await db.supplier.create({ data: { code: 'SUP-LAMA', name: 'Warung Tiruan' } })
+  // Bahan lama bernama sama dengan produk ESB, bersatuan dasar mililiter (ESB memakai ML).
+  const ml = await db.unit.findUniqueOrThrow({ where: { name: 'mililiter' } })
+  await db.product.create({ data: { code: 'BHN-SUSU-UJI', name: 'Susu Tiruan', kind: 'bahan', baseUnitId: ml.id } })
   rencana = susunRencana(data, await bacaKeadaan(db))
 })
 after(async () => {
@@ -60,6 +63,30 @@ describe('pembaca berkas ESB', () => {
   })
 })
 
+describe('padanan satuan', () => {
+  test('GR, ML, KG, LITER, PCS sama dengan gram, mililiter, kilogram, liter, pcs; lainnya tidak ditebak', () => {
+    assert.deepEqual(['GR', 'ml', 'Kg', 'LITER', 'PCS'].map(kanonSatuan), ['gram', 'mililiter', 'kilogram', 'liter', 'pcs'])
+    assert.equal(kanonSatuan('Porsi'), 'porsi')
+    assert.notEqual(kanonSatuan('KG'), kanonSatuan('GR'))
+    const peta = petaSatuan([
+      { name: 'gram', nilai: 1 },
+      { name: 'GR', nilai: 2 },
+    ])
+    assert.equal(peta.cari('GR'), 2, 'nama persis didahulukan')
+    assert.equal(peta.cari('gr'), 2)
+    assert.equal(peta.cari('gram'), 1)
+    assert.equal(petaSatuan([{ name: 'gram', nilai: 1 }]).cari('GR'), 1)
+    assert.equal(petaSatuan([{ name: 'gram', nilai: 1 }]).cari('ons'), undefined)
+  })
+
+  test('resep memakai bahan lama bersatuan dasar mililiter dengan faktor dari tabel satuan ESB', () => {
+    const sirup = rencana.resep.baru.find((r) => r.name === 'WIP SIRUP TIRUAN')!
+    assert.deepEqual(sirup.baris.map((b) => [b.produk, b.qty.toString()]), [['Gula Tiruan', '300'], ['Susu Tiruan', '250']])
+    const kopiSusu = rencana.resep.baru.find((r) => r.name === 'KOPI SUSU TIRUAN')!
+    assert.deepEqual(kopiSusu.baris.map((b) => [b.produk, b.qty.toString()]), [['Biji Kopi Tiruan', '20'], ['Susu Tiruan', '1100']])
+  })
+})
+
 describe('rencana (mode baca)', () => {
   test('menghitung jumlah per jenis tanpa menulis', async () => {
     const [unit, produk] = [await db.unit.count(), await db.product.count()]
@@ -73,12 +100,17 @@ describe('rencana (mode baca)', () => {
   })
 
   test('satuan dicocokkan tanpa peduli huruf besar dan spasi', () => {
-    assert.deepEqual(rencana.satuan.baru.map((s) => s.name), ['GR', 'ML', 'batch @500GR', 'PACK@1000GR', 'Botol@1 L', 'KARUNG@5000GR'])
-    assert.deepEqual(rencana.satuan.dilewati, [{ nama: 'Pcs', alasan: 'sudah ada sebagai pcs' }])
+    assert.deepEqual(rencana.satuan.baru.map((s) => s.name), ['batch @500GR', 'PACK@1000GR', 'Botol@1 L', 'KARUNG@5000GR'])
+    assert.deepEqual(rencana.satuan.dilewati, [
+      { nama: 'GR', alasan: 'sudah ada sebagai gram' },
+      { nama: 'ML', alasan: 'sudah ada sebagai mililiter' },
+      { nama: 'Pcs', alasan: 'sudah ada sebagai pcs' },
+    ])
   })
 
   test('produk tanpa tabel satuan gagal dengan alasan, resep yang memakainya ikut gagal', () => {
-    assert.equal(rencana.produk.baru.length, 5)
+    assert.equal(rencana.produk.baru.length, 4)
+    assert.deepEqual(rencana.produk.dilewati, [{ nama: 'Susu Tiruan', alasan: 'nama sudah dipakai produk BHN-SUSU-UJI' }])
     assert.deepEqual(nama(rencana.produk.gagal), ['Produk Rusak Tiruan'])
     assert.equal(rencana.produk.konversiNonaktif, 1)
     assert.deepEqual(nama(rencana.resep.gagal), ['RESEP RUSAK', 'BAHAN HILANG'])
@@ -115,7 +147,7 @@ describe('terapkan', () => {
     const kopi = await db.product.findUniqueOrThrow({ where: { code: 'ESB-011' }, include: { baseUnit: true, category: true, productUnits: { include: { unit: true } } } })
     assert.equal(kopi.name, 'Biji Kopi Tiruan')
     assert.equal(kopi.kind, 'bahan')
-    assert.equal(kopi.baseUnit.name, 'GR')
+    assert.equal(kopi.baseUnit.name, 'gram')
     assert.equal(kopi.category!.name, 'DRY')
     assert.equal(kopi.avgCost.toString(), '0')
     assert.deepEqual(
@@ -137,7 +169,7 @@ describe('terapkan', () => {
     assert.equal(bom.kind, 'assembly')
     assert.match(bom.code, /^BA-/)
     assert.equal(bom.product!.name, 'WIP Sirup Tiruan')
-    assert.equal(bom.unit!.name, 'GR')
+    assert.equal(bom.unit!.name, 'gram')
     assert.equal(bom.outputQty.toString(), '500')
     assert.deepEqual(bom.bomLines.map((l) => [l.product.name, l.qty.toString()]), [['Gula Tiruan', '300'], ['Susu Tiruan', '250']])
     assert.equal(bom.product!.bomId, bom.id)

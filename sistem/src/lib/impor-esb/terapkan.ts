@@ -6,7 +6,7 @@ import { catatAudit, type Konteks } from '../audit'
 import type { Db, Tx } from '../db'
 import { ambilNomor } from '../nomor'
 import { hariIni } from '../stok/dokumen'
-import { kunciNama, kunciSatuan, type Rencana } from './rencana'
+import { kunciNama, petaSatuan, type Rencana } from './rencana'
 
 export const KONTEKS_IMPOR_ESB: Konteks = { userId: null, actorName: 'impor', ip: 'lokal', userAgent: 'impor-esb' }
 
@@ -15,8 +15,9 @@ export type HasilTerapkan = Record<'satuan' | 'produk' | 'resep' | 'menu' | 'pak
 
 const OPSI_TX = { timeout: 120_000, maxWait: 20_000 }
 
-async function petaSatuan(tx: Tx) {
-  return new Map((await tx.unit.findMany({ select: { id: true, name: true } })).map((u) => [kunciSatuan(u.name), u.id]))
+// Satuan sistem menurut nama persis lalu padanan (GR = gram dan seterusnya), urut id supaya hasilnya tetap.
+async function satuanSistem(tx: Tx) {
+  return petaSatuan((await tx.unit.findMany({ select: { id: true, name: true }, orderBy: { id: 'asc' } })).map((u) => ({ name: u.name, nilai: u.id })))
 }
 
 async function audit(tx: Tx, k: Konteks, docType: string, jenis: string, hasil: HasilJenis, rencana: { dilewati: unknown[]; gagal?: unknown[] }, rincian?: unknown) {
@@ -32,11 +33,11 @@ async function audit(tx: Tx, k: Konteks, docType: string, jenis: string, hasil: 
 export async function terapkanSatuan(db: Db, r: Rencana, k = KONTEKS_IMPOR_ESB): Promise<HasilJenis> {
   return db.$transaction(async (tx) => {
     const h = { baru: 0, diperbarui: 0 }
-    const ada = await petaSatuan(tx)
+    const ada = await satuanSistem(tx)
     for (const s of r.satuan.baru) {
-      if (ada.has(kunciSatuan(s.name))) continue
+      if (ada.cari(s.name) !== undefined) continue
       const u = await tx.unit.create({ data: { name: s.name, symbol: s.symbol, active: s.active } })
-      ada.set(kunciSatuan(s.name), u.id)
+      ada.tambah(s.name, u.id)
       h.baru++
     }
     await audit(tx, k, 'unit', 'satuan', h, r.satuan)
@@ -54,17 +55,17 @@ export async function terapkanProduk(db: Db, r: Rencana, k = KONTEKS_IMPOR_ESB):
       kategori.set(kunciNama(c.name), (await tx.productCategory.create({ data: { name: c.name, kind: c.kind } })).id)
       kategoriBaru++
     }
-    const satuan = await petaSatuan(tx)
+    const satuan = await satuanSistem(tx)
     for (const p of r.produk.baru) {
       const ada = await tx.product.findFirst({ where: { OR: [{ code: p.code }, { name: { equals: p.name, mode: 'insensitive' } }] } })
       if (ada) continue
-      const baseUnitId = satuan.get(kunciSatuan(p.satuanDasar))
+      const baseUnitId = satuan.cari(p.satuanDasar)
       if (!baseUnitId) throw new Error(`Produk ${p.name}: satuan dasar ${p.satuanDasar} belum ada. Jalankan langkah satuan dulu.`)
       const baru = await tx.product.create({
         data: { code: p.code, name: p.name, kind: p.kind, categoryId: p.kategori ? (kategori.get(kunciNama(p.kategori)) ?? null) : null, baseUnitId, purchasable: p.purchasable, active: p.active },
       })
       const konversi = p.konversi.flatMap((c) => {
-        const unitId = satuan.get(kunciSatuan(c.satuan))
+        const unitId = satuan.cari(c.satuan)
         return unitId && unitId !== baseUnitId ? [{ productId: baru.id, unitId, factorToBase: c.faktor, isPurchase: c.beli, isDefault: c.bawaan }] : []
       })
       if (konversi.length) await tx.productUnit.createMany({ data: konversi, skipDuplicates: true })
