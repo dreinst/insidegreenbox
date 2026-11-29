@@ -44,3 +44,6 @@
   .foto-isi { flex-direction: column }
   .tabel .angka { text-align: left }
 }
+
+/* Judul formulir di bawah tabel grup pilihan menu (KONTRAK 11 butir 172). */
+.pilihan-sub { margin: 24px 0 10px }

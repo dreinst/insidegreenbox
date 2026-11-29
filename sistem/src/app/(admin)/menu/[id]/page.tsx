@@ -168,7 +168,7 @@ export default async function RincianMenu({ params, searchParams }: { params: Pr
           )}
           {bolehUbah ? (
             <>
-              <h3>Tambah grup pilihan</h3>
+              <h3 className="pilihan-sub">Tambah grup pilihan</h3>
               <FormMaster aksi={tambahGrupAksi.bind(null, m.id)} medan={medanGrup()} tombol="Tambah grup" />
             </>
           ) : null}

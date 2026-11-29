@@ -238,6 +238,8 @@ for (const [w, h] of [
   cek(`${w}px kasir: tanpa luapan`, (await luapan(kp)) <= 1)
   await kp.locator('#keranjang').scrollIntoViewIfNeeded()
   await potret(kp, `kasir-keranjang-${w}`)
+  // Potret selayar di bagian keranjang, karena potret halaman penuh di 390 px sangat panjang.
+  await potret(kp, `kasir-keranjang-layar-${w}`, false)
 
   // 6. Bayar tunai dengan Uang pas.
   const awal = { cashew: await qtyBahan(cashew.id), fresh: await qtyBahan(fresh.id), dasar: await qtyBahan(dasar.id) }
@@ -273,7 +275,9 @@ for (const [w, h] of [
   // 8. Rincian transaksi dan Rekap Penjualan Menu (Owner).
   await buka(o, `/transaksi/${id}`)
   const rinci = await teks(o)
-  cek(`${w}px rincian transaksi: pilihan tampil di struk dan baris HPP`, rinci.includes('+ Cashew (Rp 5.000)') && rinci.includes(`${m.name} · Cashew`))
+  // textContent sel, karena di HP tabel menjadi kartu dan innerText memecah barisnya.
+  const selHpp = await o.locator('section[aria-labelledby="j-hpp"] td[data-label="Baris"]').first().textContent()
+  cek(`${w}px rincian transaksi: pilihan tampil di struk dan baris HPP`, rinci.includes('+ Cashew (Rp 5.000)') && selHpp?.includes(`${m.name} · Cashew`), selHpp)
   await potret(o, `transaksi-${w}`)
   await buka(o, `/laporan/menu?q=${encodeURIComponent(m.name)}`)
   const rekap = await teks(o)

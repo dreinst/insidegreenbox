@@ -55,7 +55,7 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
       <PesanMaster kode={pesan} />
 
       <div className="kisi">
-        <section className="kartu lebar" aria-labelledby="j-grup">
+        <section className="kartu" aria-labelledby="j-grup">
           <h2 id="j-grup">Data grup</h2>
           {bolehUbah ? (
             <FormMaster aksi={ubahGrupAksi.bind(null, id, grupId)} medan={medanGrup({ name: g.name, required: g.required, maxSelect: String(g.maxSelect), sort: String(g.sort) })} tombol="Simpan grup" />
@@ -112,8 +112,10 @@ export default async function GrupPilihan({ params, searchParams }: { params: Pr
                 {g.options.map((o) => (
                   <tr key={o.id}>
                     <td data-label="Pilihan">
-                      <span className="tebal">{o.name}</span>
-                      {o.isDefault ? <span className="lencana kuning"> Bawaan</span> : null}
+                      {/* Satu span supaya di HP (sel berbentuk kisi) lencana Bawaan tidak pindah ke kolom label. */}
+                      <span>
+                        <span className="tebal">{o.name}</span> {o.isDefault ? <span className="lencana kuning">Bawaan</span> : null}
+                      </span>
                     </td>
                     <td data-label="Tambahan" className="angka">
                       {teksTambahan(o.priceAdd)}
