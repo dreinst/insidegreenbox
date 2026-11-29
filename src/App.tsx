@@ -71,7 +71,7 @@ function Header({ page }: { page: string }) {
   return (
     <div className="hbar"><div className={`hfix${solid ? ' solid' : ''}`}>
     <header className={`wrap${open ? ' menu-open' : ''}`}>
-      <a className="logo" href="#/"><i />greenbox</a>
+      <a className="logo" href="#/"><picture><source srcSet="/img/logo-stiker-gelap.webp" type="image/webp" /><img src="/img/logo-stiker-gelap.png" alt="Greenbox" width="76" height="44" /></picture></a>
       <nav onClick={() => setOpen(false)}>
         {link('#/menu', 'Menu', 'menu')}{link('#/inside', 'Inside', 'inside')}{link('#/feed', 'Event', 'feed')}{link('#/lokasi', 'Lokasi', 'lokasi')}{link('#/member', 'Member', 'member')}
       </nav>
@@ -84,7 +84,7 @@ function Header({ page }: { page: string }) {
 
 const Footer = () => (
   <footer><div className="wrap">
-    <div><a className="logo" href="#/"><i />greenbox</a><p className="hand">where everyday things feel easier</p></div>
+    <div><a className="logo" href="#/"><picture><source srcSet="/img/logo-stiker-terang.webp" type="image/webp" /><img src="/img/logo-stiker-terang.png" alt="Greenbox" width="96" height="56" /></picture></a><p className="hand">where everyday things feel easier</p></div>
     <div className="links"><span>Kebijakan privasi</span><span>Pengaturan cookie</span><span>© 2026 Greenbox</span></div>
   </div></footer>
 )
