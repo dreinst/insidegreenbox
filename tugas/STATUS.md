@@ -17,4 +17,4 @@ Pelaksana sementara (keputusan pemilik 27 November 2026, kuota Antigravity habis
 | 008 | Ganti lima sandi awal produksi | menunggu keputusan | pemilik | Pemilik | tugas/008-ganti-sandi.md | tidak ada | belum |
 | 009 | Merge PR #2 ke admin-member-kasir | menunggu keputusan | 003 dan pemilik | Pemilik atau Claude | tugas/009-merge-pr2.md | tidak ada | belum |
 | 010 | Pilihan tambahan (add-on) pada menu | dikerjakan | tidak ada | Subagen Claude | tugas/010-addon-menu.md | laporan/010-addon-menu.md | belum |
-| 011 | Logo stiker di navbar situs dan logo kotak hijau resmi | menunggu | tidak ada | Subagen Claude | tugas/011-logo-stiker-kotak.md | laporan/011-logo-stiker-kotak.md | belum |
+| 011 | Logo stiker di navbar situs dan logo kotak hijau resmi | LULUS | tidak ada | Subagen Claude | tugas/011-logo-stiker-kotak.md | laporan/011-logo-stiker-kotak.md | audit/011-logo-stiker-kotak-putaran-1.md |
