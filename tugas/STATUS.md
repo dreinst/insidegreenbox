@@ -21,4 +21,4 @@ Pelaksana sementara (keputusan pemilik 27 November 2026, kuota Antigravity habis
 | 012 | Rilis add-on, logo admin, dan logo situs publik | LULUS, uji asap menunggu pemilik | 010 dan 011 | Claude dengan izin pemilik | tidak ada (izin pemilik 29 November) | laporan/012-rilis-addon-logo.md | tidak ada |
 | 013 | Harga pokok awal dan opname saldo awal | LULUS, tayang 30 November, impor harga menunggu isian pemilik | 007 | Subagen Claude | tugas/013-harga-saldo-awal.md | laporan/013-harga-saldo-awal.md | audit/013-harga-saldo-awal-putaran-2.md |
 | 014 | Bagian member situs publik sesuai ESB | LULUS | 011 | Subagen Claude | tugas/014-member-situs.md | laporan/014-member-situs.md | audit/014-member-situs-putaran-1.md |
-| 015 | Potongan member rupiah per transaksi | menunggu | 013 dan 014 | Subagen Claude | tugas/015-member-per-transaksi.md | laporan/015-member-per-transaksi.md | belum |
+| 015 | Potongan member rupiah per transaksi | LULUS | 013 dan 014 | Subagen Claude | tugas/015-member-per-transaksi.md | laporan/015-member-per-transaksi.md | audit/015-member-per-transaksi-putaran-1.md |
