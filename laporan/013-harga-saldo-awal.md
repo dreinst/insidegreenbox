@@ -148,3 +148,10 @@ Izin pemilik: "rilis semua". Versi `613f416` tayang di admin produksi.
 Dengan izin pemilik, resep `PICOLLO CLASSIC + Lactose Free` (RM-2611-0138) dikoreksi dari 100.000 ml menjadi 100 ml Lactose Free Milk. Koreksinya memakai `simpanBahan`, jadi versi resep naik ke 2 dan tercatat di jejak audit. Skripnya diuji dulu di `greenbox_agy_013`, dan jalan kedua ditolak. Hanya satu resep yang berubah. Salinan ESB 27 November masih berisi takaran lama, jadi `impor:esb --terapkan` tidak boleh dijalankan lagi sebelum takaran di ESB diperbaiki dan hasil mode bacanya dicek.
 
 Harga belum diimpor karena 19 isian harga dan 38 baris pengecekan di berkas pemilik masih kosong. Layar yang butuh login belum dicek di produksi.
+
+## Impor harga (ditulis Claude, 30 November 2026)
+Keputusan pemilik untuk harga yang kosong: "buatkan saja intinya nanti kan bisa disetting ulang". Claude mengisi 20 baris `harga_manual`: 19 perkiraan dari harga pasaran, bahan sejenis di ESB, atau taksiran, dan satu kukis yang memakai angka 31 Oktober dan biaya resep ESB. Daftarnya disusun ulang dengan `--susun --isi`, sehingga tujuh WIP ikut berubah dan tidak ada lagi harga yang kosong.
+
+Di `greenbox_agy_013`, jalan kedua menghasilkan 0 perubahan. Semua bahan untuk 118 menu beresep punya harga. Nilai tengah modalnya 21,4 persen, tidak ada yang di bawah 8 persen, dan lima roti atau kukis ada di atas 55 persen.
+
+Di produksi, cadangan `greenbox-20261130-1648.dump` dibuat lebih dulu. Daftar harga dialirkan lewat stdin ke container sekali pakai. Mode baca dan penulisan sama-sama mencatat 180 perubahan, dan jalan kedua 0. Jumlah `last_cost` sama persis dengan CSV, dan ada satu catatan `harga.awal` di jejak audit. Stok dan jurnal tetap 0. Cadangan bersih sesudah impor adalah `greenbox-20261130-1649.dump`.
