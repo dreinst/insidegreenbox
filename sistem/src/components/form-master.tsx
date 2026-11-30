@@ -210,3 +210,46 @@ function IsiFormPromo({ aksi, hasil, awal, hadiah, tombol }: { aksi: (fd: FormDa
     </form>
   )
 }
+
+// Formulir tingkat member (KONTRAK 11 butir 188): isian nilai mengikuti jenis potongan yang dipilih. Isian jenis lain tidak
+// ikut dikirim, dan galatnya (bila dikirim paksa) tampil di bawah pilihan jenis.
+export function FormTingkat({ aksi, awal, tombol }: { aksi: Aksi; awal: Record<string, string>; tombol: string }) {
+  const [hasil, kirim] = useActionState(aksi, HASIL_AWAL)
+  return <IsiFormTingkat key={hasil.n} aksi={kirim} hasil={hasil} awal={awal} tombol={tombol} />
+}
+
+function IsiFormTingkat({ aksi, hasil, awal, tombol }: { aksi: (fd: FormData) => void; hasil: HasilAksi; awal: Record<string, string>; tombol: string }) {
+  const [jenis, setJenis] = useState(nilaiAwal(hasil, 'discountKind', awal.discountKind) === 'rupiah' ? 'rupiah' : 'persen')
+  const galatJenis = galatKolom(hasil, 'discountKind') ?? galatKolom(hasil, jenis === 'persen' ? 'discountAmount' : 'discountPct')
+  return (
+    <form action={aksi} className="form" noValidate>
+      <PesanHasil hasil={hasil} />
+      <div className="kisi-form">
+        <IsiMedan hasil={hasil} m={{ jenis: 'teks', nama: 'name', label: 'Nama tingkat', awal: awal.name, wajib: true, maxLength: 40 }} />
+        <IsiMedan hasil={hasil} m={{ jenis: 'angka', nama: 'minVisits', label: 'Syarat kunjungan', awal: awal.minVisits, wajib: true, bantuan: 'Jumlah kunjungan minimal untuk naik ke tingkat ini.' }} />
+        <div className={`kolom${galatJenis ? ' salah' : ''}`}>
+          <label htmlFor="k-discountKind">Jenis potongan</label>
+          <select id="k-discountKind" name="discountKind" value={jenis} onChange={(e) => setJenis(e.target.value)} aria-invalid={galatJenis ? true : undefined} aria-describedby={galatJenis ? 'k-discountKind-g' : undefined}>
+            <option value="persen">Persen</option>
+            <option value="rupiah">Rupiah per transaksi</option>
+          </select>
+          {galatJenis ? (
+            <small id="k-discountKind-g" className="galat-kolom">
+              {galatJenis}
+            </small>
+          ) : null}
+        </div>
+        {jenis === 'persen' ? (
+          <IsiMedan hasil={hasil} m={{ jenis: 'teks', nama: 'discountPct', label: 'Potongan (%)', awal: awal.discountPct, inputMode: 'decimal', wajib: true, bantuan: 'Contoh 5 atau 7,5.' }} />
+        ) : (
+          <IsiMedan hasil={hasil} m={{ jenis: 'angka', nama: 'discountAmount', label: 'Potongan (Rp)', awal: awal.discountAmount, wajib: true, placeholder: '5.000', bantuan: 'Dipotong sekali per transaksi, berapa pun jumlah menunya.' }} />
+        )}
+        <IsiMedan hasil={hasil} m={{ jenis: 'angka', nama: 'minSubtotal', label: 'Belanja minimum (Rp)', awal: awal.minSubtotal, placeholder: '0', bantuan: 'Dibandingkan dengan subtotal sebelum potongan. Kosongkan bila tanpa minimum.' }} />
+        <IsiMedan hasil={hasil} m={{ jenis: 'area', nama: 'perk', label: 'Keterangan', awal: awal.perk, maxLength: 160, lebar: true }} />
+      </div>
+      <div className="tombol-baris">
+        <TombolKirim>{tombol}</TombolKirim>
+      </div>
+    </form>
+  )
+}

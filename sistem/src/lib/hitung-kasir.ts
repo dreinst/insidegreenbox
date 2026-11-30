@@ -8,14 +8,37 @@ export type Biaya = { pajak: number; service: number }
 
 export const persen = (n: number, p: number) => Math.round((n * p) / 100)
 
-export function hitungTotal(baris: BarisHitung[], persenMember: number, biaya: Biaya) {
-  const sub = baris.reduce((a, b) => a + b.harga * b.qty, 0)
-  const subReguler = baris.reduce((a, b) => a + (b.reguler ? b.harga * b.qty : 0), 0)
-  const disc = persen(subReguler, persenMember)
+// Potongan tingkat member (KONTRAK 11 butir 185 dan 186): persen, atau nominal rupiah yang dihitung sekali per transaksi.
+// Satu tingkat hanya punya salah satunya. minBelanja dibandingkan dengan subtotal semua baris sebelum potongan.
+export type PotonganMember = { persen: number; nominal: number; minBelanja: number }
+export const TANPA_POTONGAN: PotonganMember = { persen: 0, nominal: 0, minBelanja: 0 }
+
+// Satu-satunya rumus nilai potongan member, dipakai layar kasir dan server. subReguler = subtotal menu biasa, termasuk
+// tambahan harga pilihan dan tanpa paket set.
+export function nilaiPotonganMember(p: PotonganMember, sub: number, subReguler: number) {
+  if (sub < p.minBelanja) return 0
+  return p.nominal > 0 ? Math.min(p.nominal, subReguler) : persen(subReguler, p.persen)
+}
+
+// Angka saja berarti tingkat persen tanpa belanja minimum.
+const bacaPotongan = (p: number | PotonganMember): PotonganMember => (typeof p === 'number' ? { ...TANPA_POTONGAN, persen: p } : p)
+
+const jumlahBaris = (baris: BarisHitung[]) => ({
+  sub: baris.reduce((a, b) => a + b.harga * b.qty, 0),
+  subReguler: baris.reduce((a, b) => a + (b.reguler ? b.harga * b.qty : 0), 0),
+})
+
+// Service dan pajak dihitung dari harga sesudah potongan, apa pun asal potongannya.
+function rakitTotal(sub: number, disc: number, biaya: Biaya) {
   const net = sub - disc
   const svc = persen(net, biaya.service)
   const tax = persen(net + svc, biaya.pajak)
   return { sub, disc, net, svc, tax, total: net + svc + tax }
+}
+
+export function hitungTotal(baris: BarisHitung[], member: number | PotonganMember, biaya: Biaya) {
+  const { sub, subReguler } = jumlahBaris(baris)
+  return rakitTotal(sub, nilaiPotonganMember(bacaPotongan(member), sub, subReguler), biaya)
 }
 
 export const kembalian = (total: number, dibayar: number) => Math.max(0, dibayar - total)
@@ -136,7 +159,9 @@ export function nilaiPromo(p: PromoKasir, sub: number, subReguler: number) {
 export type HasilKeranjang = ReturnType<typeof hitungTotal> & {
   // Bagian dari disc yang berasal dari promo (0 bila potongan member yang dipakai atau promo hadiah).
   discPromo: number
-  // Persen member yang benar-benar dipakai (0 bila promo yang menang).
+  // Bagian dari disc yang berasal dari potongan member, persen maupun rupiah (0 bila promo yang menang).
+  discMember: number
+  // Persen member yang benar-benar dipakai (0 bila promo yang menang, tingkatnya rupiah, atau belanja minimum belum tercapai).
   pctMember: number
   promo: PromoKasir | null
   hadiah: PromoKasir['hadiah']
@@ -148,11 +173,10 @@ export type HasilKeranjang = ReturnType<typeof hitungTotal> & {
 // Promo tidak digabung dengan potongan member: sistem memilih yang lebih besar untuk pembeli per transaksi. Di antara
 // beberapa promo yang berlaku, yang nilainya paling besar menang; bila sama, id terkecil. Seri dengan potongan member
 // dimenangkan potongan member.
-export function hitungKeranjang(baris: { harga: number; qty: number; jenis: JenisBaris }[], persenMember: number, biaya: Biaya, promo: PromoKasir[] = []): HasilKeranjang {
-  const reguler = baris.map((b) => ({ harga: b.harga, qty: b.qty, reguler: kenaPotonganMember(b.jenis) }))
-  const sub = reguler.reduce((a, b) => a + b.harga * b.qty, 0)
-  const subReguler = reguler.reduce((a, b) => a + (b.reguler ? b.harga * b.qty : 0), 0)
-  const nilaiMember = persen(subReguler, persenMember)
+export function hitungKeranjang(baris: { harga: number; qty: number; jenis: JenisBaris }[], member: number | PotonganMember, biaya: Biaya, promo: PromoKasir[] = []): HasilKeranjang {
+  const potongan = bacaPotongan(member)
+  const { sub, subReguler } = jumlahBaris(baris.map((b) => ({ harga: b.harga, qty: b.qty, reguler: kenaPotonganMember(b.jenis) })))
+  const nilaiMember = nilaiPotonganMember(potongan, sub, subReguler)
   let terbaik: { p: PromoKasir; n: number } | null = null
   for (const p of [...promo].sort((a, b) => a.id - b.id)) {
     const n = nilaiPromo(p, sub, subReguler)
@@ -160,12 +184,7 @@ export function hitungKeranjang(baris: { harga: number; qty: number; jenis: Jeni
   }
   const pakaiPromo = !!terbaik && terbaik.n > nilaiMember
   const discPromo = pakaiPromo && terbaik!.p.jenis !== 'hadiah' ? terbaik!.n : 0
-  const pctMember = pakaiPromo ? 0 : persenMember
-  const t = hitungTotal(reguler, pctMember, biaya)
-  const disc = t.disc + discPromo
-  const net = t.sub - disc
-  const svc = persen(net, biaya.service)
-  const tax = persen(net + svc, biaya.pajak)
+  const discMember = pakaiPromo ? 0 : nilaiMember
   let alasan = ''
   if (terbaik && nilaiMember > 0) {
     alasan = pakaiPromo
@@ -173,14 +192,10 @@ export function hitungKeranjang(baris: { harga: number; qty: number; jenis: Jeni
       : `Potongan member (${rupiah(nilaiMember)}) ${nilaiMember === terbaik.n ? 'sama dengan' : 'lebih besar dari'} promo ${namaPromo(terbaik.p.nama)} (${rupiah(terbaik.n)}), jadi potongan member yang dipakai. Promo tidak digabung dengan potongan member.`
   }
   return {
-    sub,
-    disc,
-    net,
-    svc,
-    tax,
-    total: net + svc + tax,
+    ...rakitTotal(sub, discMember + discPromo, biaya),
     discPromo,
-    pctMember,
+    discMember,
+    pctMember: pakaiPromo || potongan.nominal > 0 || sub < potongan.minBelanja ? 0 : potongan.persen,
     promo: pakaiPromo ? terbaik!.p : null,
     hadiah: pakaiPromo && terbaik!.p.jenis === 'hadiah' ? terbaik!.p.hadiah : null,
     nilaiMember,
@@ -225,5 +240,13 @@ export const namaPromo = (nama: string) => nama.replace(/^promo\s+/i, '') || nam
 
 // Label promo untuk layar kasir: "Hemat 10%", "Potong 5rb", "Gratis Teh".
 export const labelPromo = (p: Pick<PromoKasir, 'nama' | 'jenis' | 'persen'>) => (p.jenis === 'persen' ? `${namaPromo(p.nama)} ${p.persen.toLocaleString('id-ID')}%` : namaPromo(p.nama))
+
+// Label potongan tingkat: "5%" atau "Rp 5.000 per transaksi".
+export const labelPotonganMember = (p: Pick<PotonganMember, 'persen' | 'nominal'>) => (p.nominal > 0 ? `${rupiah(p.nominal)} per transaksi` : `${p.persen.toLocaleString('id-ID')}%`)
+
+// Label struk dari data penjualan. Potongan rupiah yang sama dengan subtotal menu biasa bisa jadi lebih kecil dari nilai
+// tingkatnya, jadi nilainya tidak disebut di label (angka potongannya tetap tampil di sebelahnya).
+export const labelPotonganStruk = (persenDipakai: number, discMember: number, subReguler: number) =>
+  persenDipakai > 0 || discMember < subReguler ? labelPotonganMember({ persen: persenDipakai, nominal: persenDipakai > 0 ? 0 : discMember }) : 'per transaksi'
 
 export const rupiah = (n: number | bigint) => `Rp ${Number(n).toLocaleString('id-ID')}`

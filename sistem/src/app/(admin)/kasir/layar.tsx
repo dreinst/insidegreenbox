@@ -10,11 +10,13 @@ import {
   hitungKeranjang,
   jumlahBayarLayar,
   kenaPotonganMember,
+  labelPotonganMember,
   labelPromo,
   periksaPilihan,
   pilihanBawaan,
   rupiah,
   sisaTunaiBulat,
+  TANPA_POTONGAN,
   type GrupKasir,
   type JenisBaris,
   type PilihanKasir,
@@ -51,6 +53,7 @@ type Prop = {
 }
 
 const angka = (s: string) => Number(s.replace(/\D/g, '')) || 0
+const adaPotongan = (m: Member) => m.persen > 0 || m.nominal > 0
 const ribuan = (n: number) => (n ? n.toLocaleString('id-ID') : '')
 
 export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya, promo, aksi, cariMember }: Prop) {
@@ -100,7 +103,7 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
   const [dialog, setDialog] = useState<Ubin | null>(null)
   const t = hitungKeranjang(
     keranjang.map((b) => ({ harga: hargaBaris(b), qty: b.qty, jenis: b.jenis })),
-    member?.persen ?? 0,
+    member ?? TANPA_POTONGAN,
     biaya,
     promo,
   )
@@ -262,7 +265,7 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
                       {m && !kenaPotonganMember(b.jenis) ? (
                         <small className="lk-baris-ket">
                           {m.sub}
-                          {t.discPromo ? ', tanpa potongan promo' : member?.persen ? ', tanpa potongan member' : ''}
+                          {t.discPromo ? ', tanpa potongan promo' : member && adaPotongan(member) ? ', tanpa potongan member' : ''}
                         </small>
                       ) : null}
                       <div className="lk-baris-bawah">
@@ -315,7 +318,7 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
                   <span>
                     <b>{member.name}</b>
                     <small>
-                      {member.tingkat || 'Member'}, potongan {member.persen.toLocaleString('id-ID')}%
+                      {member.tingkat || 'Member'}, {adaPotongan(member) ? `potongan ${labelPotonganMember(member)}${member.minBelanja ? `, belanja minimum ${rupiah(member.minBelanja)}` : ''}` : 'tanpa potongan'}
                     </small>
                   </span>
                   <button type="button" className="btn kecil sekunder" onClick={() => setMember(null)}>
@@ -366,7 +369,7 @@ export function LayarKasir({ kategori: semuaKategori, menu, paket, metode, biaya
                 </div>
               ) : t.disc > 0 ? (
                 <div>
-                  <dt>Potongan member {t.pctMember.toLocaleString('id-ID')}%</dt>
+                  <dt>Potongan member {member ? labelPotonganMember(member) : ''}</dt>
                   <dd>-{rupiah(t.disc)}</dd>
                 </div>
               ) : null}

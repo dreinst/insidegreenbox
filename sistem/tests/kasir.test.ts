@@ -184,12 +184,12 @@ describe('hitungan (sama dengan admin lama)', () => {
     assert.equal(totalPecahan({ 100000: 2, 5000: 3, 500: 1 }), 215500)
   })
   test('potongan member: persen tingkat, 0 bila member nonaktif, potongan mati, tanpa tingkat, atau tingkat nonaktif', () => {
-    const tier = { active: true, discountPct: '10' }
-    assert.equal(potonganMember({ active: true, discountOn: true, tier }), 10)
-    assert.equal(potonganMember({ active: false, discountOn: true, tier }), 0)
-    assert.equal(potonganMember({ active: true, discountOn: false, tier }), 0)
-    assert.equal(potonganMember({ active: true, discountOn: true, tier: null }), 0)
-    assert.equal(potonganMember({ active: true, discountOn: true, tier: { active: false, discountPct: '10' } }), 0)
+    const tier = { active: true, discountPct: '10', discountAmount: 0n, minSubtotal: 0n }
+    assert.equal(potonganMember({ active: true, discountOn: true, tier }).persen, 10)
+    assert.equal(potonganMember({ active: false, discountOn: true, tier }).persen, 0)
+    assert.equal(potonganMember({ active: true, discountOn: false, tier }).persen, 0)
+    assert.equal(potonganMember({ active: true, discountOn: true, tier: null }).persen, 0)
+    assert.equal(potonganMember({ active: true, discountOn: true, tier: { ...tier, active: false } }).persen, 0)
   })
   test('paket set tidak kena potongan member, menu biasa kena (admin lama: hanya baris reguler)', () => {
     const t = hitungKeranjang(
@@ -439,7 +439,7 @@ describe('shift', () => {
     const sahabat = await db.memberTier.findFirstOrThrow({ where: { name: 'Sahabat' } })
     await ubahStatusTingkat(db, k(owner), owner, sahabat.id, false)
     // Tanpa Sahabat, tingkat aktif tertinggi yang tercapai adalah Reguler (0%).
-    assert.deepEqual(await cariMember(db, '6281234567890'), { id: memberId, name: 'Budi', tingkat: 'Reguler', persen: 0 })
+    assert.deepEqual(await cariMember(db, '6281234567890'), { id: memberId, name: 'Budi', tingkat: 'Reguler', persen: 0, nominal: 0, minBelanja: 0 })
     await ubahStatusTingkat(db, k(owner), owner, sahabat.id, true)
     assert.equal((await cariMember(db, '+62 812 3456 7890'))?.persen, 10)
 

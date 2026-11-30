@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { GalatAturan, type HasilAksi } from '@/lib/aksi'
 import { db } from '@/lib/db'
+import type { PotonganMember } from '@/lib/hitung-kasir'
 import { jalankanAksi } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
 import { cariMember, simpanPenjualan } from '@/lib/penjualan'
@@ -24,7 +25,7 @@ export async function simpanPenjualanAksi(sebelum: HasilAksi, fd: FormData) {
   })
 }
 
-export type HasilCariMember = { ok: true; member: { id: number; name: string; tingkat: string; persen: number } } | { ok: false; pesan: string }
+export type HasilCariMember = { ok: true; member: { id: number; name: string; tingkat: string } & PotonganMember } | { ok: false; pesan: string }
 
 export async function cariMemberAksi(wa: string): Promise<HasilCariMember> {
   const p = await penggunaSaatIni()

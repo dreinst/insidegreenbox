@@ -101,7 +101,7 @@ const NAMA_KOLOM: Record<string, string> = {
   name: 'nama', category: 'kategori', price: 'harga', description: 'deskripsi', kcal: 'kalori', featured: 'unggulan', image: 'foto', sort: 'urutan',
   mainItemId: 'menu utama', drinkItemId: 'minuman', normalPrice: 'harga normal', kind: 'jenis', percent: 'persen', amount: 'potongan', giftItemId: 'hadiah',
   condition: 'syarat', minSpend: 'belanja minimal', startsOn: 'tanggal mulai', endsOn: 'tanggal berakhir', mdrPct: 'MDR', openDrawer: 'buka laci',
-  minVisits: 'syarat kunjungan', discountPct: 'potongan', perk: 'keterangan', wa: 'nomor WA', visits: 'kunjungan', discountOn: 'potongan member', note: 'catatan',
+  minVisits: 'syarat kunjungan', discountPct: 'potongan', discountAmount: 'potongan rupiah', minSubtotal: 'belanja minimum', perk: 'keterangan', wa: 'nomor WA', visits: 'kunjungan', discountOn: 'potongan member', note: 'catatan',
   // Pilihan tambahan menu (KONTRAK 11 butir 172).
   required: 'wajib', maxSelect: 'batas pilihan', priceAdd: 'tambahan harga', bomId: 'resep', isDefault: 'bawaan',
 }

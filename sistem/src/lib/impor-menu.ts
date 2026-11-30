@@ -99,6 +99,14 @@ export function bangunDataImpor(minuman: Kelompok<ItemMinuman>[], makanan: Kelom
   return { kategori, menu, tingkat: TINGKAT_BAWAAN, paket }
 }
 
+// Tingkat bawaan hanya untuk basis data yang belum punya tingkat sama sekali. Begitu ada satu tingkat, aktif atau nonaktif,
+// semuanya dilewati, supaya tingkat yang sudah diatur Owner tidak bertambah atau hidup lagi (KONTRAK 11 butir 189).
+export async function isiTingkatBawaan(db: DbAtauTx, tingkat: DataImpor['tingkat']) {
+  if (await db.memberTier.count()) return { baru: 0, dilewati: tingkat.length }
+  await db.memberTier.createMany({ data: tingkat })
+  return { baru: tingkat.length, dilewati: 0 }
+}
+
 // Metode bayar bawaan Tunai, QRIS, Debit, dan Debit Mandiri beserta tarif MDR-nya. Metode yang sudah ada (menurut nama)
 // dilewati dan tarifnya tidak disentuh. Metode yang belum punya tarif sama sekali (misalnya dibuat skrip lama) mendapat
 // satu tarif dari persen di payment_method.mdr_pct, supaya MDR-nya tetap terhitung.
@@ -147,14 +155,7 @@ export async function imporMenu(db: Db, data: DataImpor, k: Konteks = ID_IMPOR):
         await tx.menuItem.create({ data: { name: m.name, category: m.category, price: m.price, image: m.image, description: m.description, kcal: m.kcal, featured: m.featured, sort: m.sort } })
         hasil.menu.baru++
       }
-      for (const t of data.tingkat) {
-        const ada = await tx.memberTier.findFirst({ where: { OR: [{ name: { equals: t.name, mode: 'insensitive' } }, { minVisits: t.minVisits, active: true }] } })
-        if (ada) hasil.tingkat.dilewati++
-        else {
-          await tx.memberTier.create({ data: t })
-          hasil.tingkat.baru++
-        }
-      }
+      hasil.tingkat = await isiTingkatBawaan(tx, data.tingkat)
       for (const p of data.paket) {
         if (await tx.menuSet.findFirst({ where: { name: { equals: p.name, mode: 'insensitive' } } })) {
           hasil.paket.dilewati++
