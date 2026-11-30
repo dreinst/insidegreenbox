@@ -43,3 +43,10 @@ Semua di `/tmp/gb-014/potret/`.
 ### Pertanyaan untuk Claude
 - Tulisan "Potongan member Rp 5.000" belum menyebut potongannya per item atau per transaksi, sesuai tugas. Pemilik perlu memastikan ke ESB sebelum kalimat itu dibuat lebih spesifik.
 - Subjudul "Promo potongan untuk member Greenbox." dan judul kartu "Potongan member", "Tanya langsung" adalah kata-kata saya sendiri, bukan dari ESB. Ganti kalau pemilik ingin lain.
+
+## Rilis (ditulis Claude, 30 November 2026)
+Permintaan pemilik: "untuk member di website public munculkan sesuai esb dulu dan untuk menu sesuaikan harga november". Situs publik dibangun dari `c54633f`, lalu disalin tanpa menghapus berkas lama dan `index.html` disalin terakhir. Dibanding versi yang tayang sebelumnya, yang berubah hanya `index.html` dan bundle JS serta CSS. Gambar dan faviconnya sama persis (SHA-256). Cadangannya `cadangan-situs/site-20261130.tgz` di folder admin VPS.
+
+Situs yang tayang dibuka lewat Playwright di 1440 dan 390 px. Isi member sesuai K3, tidak ada formulir, luapan 0, dan tidak ada galat konsol atau respons 400 ke atas. Tombol WhatsApp memakai nomor di `src/data.ts`, dan logo footer termuat di kedua ukuran.
+
+Harga menu tidak diubah. Semua harga dasar yang punya padanan dan harga ketiga paket sama dengan harga Dine In ESB di salinan 27 November. Piccolo dan Soft-Panna tidak punya padanan.
