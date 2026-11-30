@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import '@/app/(admin)/master.css'
 import { FormMaster } from '@/components/form-master'
 import { KepalaHalaman } from '@/components/umum'
 import { db } from '@/lib/db'
