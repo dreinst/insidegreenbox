@@ -131,3 +131,20 @@ K1, K2, K12: `375ff57`. K3, K4, K10: `e9178ac` (sesudahnya hanya tes). K5, K6, K
 1. Kalau resep produksi berbeda dari dev, di mana `--susun ... --isi` dijalankan? `--baca` produksi bisa menolak CSV dev, sedangkan `--susun` butuh basis data itu dan salinan ESB.
 2. Perlukah peringatan untuk menu dengan bahan tanpa harga?
 3. Bisakah pemilik memastikan harga lima roti dan kukis di atas 55 persen?
+
+## Rilis (ditulis Claude, 30 November 2026)
+Izin pemilik: "rilis semua". Versi `613f416` tayang di admin produksi.
+
+| Langkah | Hasil |
+|---|---|
+| Kode | 591 berkas di server, sama dengan `git archive`, 0 berkas `.env` |
+| Build | image app dan alat selesai, `BUILD_RC=0` |
+| Cadangan | `greenbox-20261130-1544.dump`, dibuat sebelum migrasi |
+| Migrasi | `20261130140907_opname_saldo_awal` selesai, `is_opening` bernilai bawaan `false` |
+| Jurnal | `jurnal:bentuk-ulang` cocok semua |
+| Aplikasi | container sehat, `/masuk` 200, `MemoryCurrent=233701376`, 0 baris berisi "error" atau "galat" di log sesudah menyala |
+| Data | 180 bahan, 190 resep, 150 menu aktif, 6 paket, 30 pemasok, 5 akun, semuanya sama seperti sebelum rilis; `last_cost > 0` ada 0 |
+
+Dengan izin pemilik, resep `PICOLLO CLASSIC + Lactose Free` (RM-2611-0138) dikoreksi dari 100.000 ml menjadi 100 ml Lactose Free Milk. Koreksinya memakai `simpanBahan`, jadi versi resep naik ke 2 dan tercatat di jejak audit. Skripnya diuji dulu di `greenbox_agy_013`, dan jalan kedua ditolak. Hanya satu resep yang berubah. Salinan ESB 27 November masih berisi takaran lama, jadi `impor:esb --terapkan` tidak boleh dijalankan lagi sebelum takaran di ESB diperbaiki dan hasil mode bacanya dicek.
+
+Harga belum diimpor karena 19 isian harga dan 38 baris pengecekan di berkas pemilik masih kosong. Layar yang butuh login belum dicek di produksi.
