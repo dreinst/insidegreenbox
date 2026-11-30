@@ -25,13 +25,13 @@ export default async function RincianOpname({ params, searchParams }: { params: 
   const butuhSetuju = await aturanSetuju(db, 'stock_opname')
   const t = tombolStatus(p, 'stock_opname', d.status, butuhSetuju, d.submittedBy)
   const lihatNilai = saklarNyala(p, 'stok.lihat_nilai')
-  const [sesudah, alasan] = await Promise.all([gerakSesudahBeku(db, d.locationId, d.frozenAt, d.id), t.ubah ? pilihanAlasan(db, 'opname') : Promise.resolve([])])
+  const [sesudah, alasan] = await Promise.all([gerakSesudahBeku(db, d.locationId, d.frozenAt, d.id), t.ubah && !d.isOpening ? pilihanAlasan(db, 'opname') : Promise.resolve([])])
   const dihitung = d.stockOpnameLines.filter((b) => b.countedQty !== null)
   const berselisih = dihitung.filter((b) => !selisihBaris(b).isZero())
   const sudahGerak = d.status === 'Diposting' || (d.status === 'Batal' && d.postedAt !== null)
   return (
     <>
-      <KepalaHalaman judul={d.no} keterangan={`Stock opname · ${d.location.name}${d.category ? ` · ${d.category.name}` : ''} · ${formatTanggal(d.date)}`} jejak={{ href: '/opname', label: 'Stock Opname' }}>
+      <KepalaHalaman judul={d.no} keterangan={`${d.isOpening ? 'Opname saldo awal' : 'Stock opname'} · ${d.location.name}${d.category ? ` · ${d.category.name}` : ''} · ${formatTanggal(d.date)}`} jejak={{ href: '/opname', label: 'Stock Opname' }}>
         <LencanaStatus status={d.status} />
       </KepalaHalaman>
       <PesanStok kode={pesan} />
@@ -72,7 +72,9 @@ export default async function RincianOpname({ params, searchParams }: { params: 
           butuhSetuju={butuhSetuju}
           catatan={
             d.status === 'Draft'
-              ? 'Isi qty fisik, simpan, lalu ajukan. Selisih dihitung dari qty sistem yang dibekukan, jadi penjualan sesudah pembekuan tetap terhitung.'
+              ? d.isOpening
+                ? 'Isi qty fisik, simpan, lalu ajukan. Semua hitungan menjadi saldo awal dengan harga pokok awal produk. Produk yang belum punya harga menahan posting.'
+                : 'Isi qty fisik, simpan, lalu ajukan. Selisih dihitung dari qty sistem yang dibekukan, jadi penjualan sesudah pembekuan tetap terhitung.'
               : d.status === 'Diajukan'
                 ? 'Menunggu Owner menekan Setujui dan posting.'
                 : undefined
@@ -92,7 +94,7 @@ export default async function RincianOpname({ params, searchParams }: { params: 
         {t.ubah ? (
           <FormHitungan
             aksi={simpanHitunganAksi.bind(null, d.id)}
-            alasan={alasan.map((a) => ({ nilai: String(a.id), label: a.name }))}
+            alasan={d.isOpening ? null : alasan.map((a) => ({ nilai: String(a.id), label: a.name }))}
             baris={d.stockOpnameLines.map((b) => ({
               id: b.id,
               kode: b.product.code,
@@ -145,7 +147,7 @@ export default async function RincianOpname({ params, searchParams }: { params: 
                       <td data-label="Selisih" className={`angka ${sel.gt(0) ? 'gerak-masuk' : sel.lt(0) ? 'gerak-keluar' : ''}`}>
                         {b.countedQty === null ? '-' : `${sel.gt(0) ? '+' : ''}${formatQty(sel)}`}
                       </td>
-                      <td data-label="Alasan">{b.reason?.name ?? '-'}</td>
+                      <td data-label="Alasan">{b.reason?.name ?? (d.isOpening && !sel.isZero() ? 'Saldo awal' : '-')}</td>
                       {lihatNilai && sudahGerak ? (
                         <td data-label="Nilai selisih" className="angka">
                           {sel.isZero() ? '-' : formatNilai(keRupiah(sel.times(des(b.unitCost))))}

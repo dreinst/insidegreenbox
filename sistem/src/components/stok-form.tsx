@@ -56,8 +56,9 @@ export type BarisHitung = {
   alasan: string
 }
 
-// Isian hitungan fisik opname. Nama kolom hitung_<id> dan alasan_<id> dibaca modul opname.
-export function FormHitungan({ aksi, baris, alasan }: { aksi: Aksi; baris: BarisHitung[]; alasan: { nilai: string; label: string }[] }) {
+// Isian hitungan fisik opname. Nama kolom hitung_<id> dan alasan_<id> dibaca modul opname. alasan null (opname saldo
+// awal) menghilangkan kolom alasan.
+export function FormHitungan({ aksi, baris, alasan }: { aksi: Aksi; baris: BarisHitung[]; alasan: { nilai: string; label: string }[] | null }) {
   const [hasil, kirim] = useActionState(aksi, HASIL_AWAL)
   return (
     <form action={kirim} key={hasil.n} className="form" noValidate>
@@ -74,7 +75,7 @@ export function FormHitungan({ aksi, baris, alasan }: { aksi: Aksi; baris: Baris
                 Gerak sesudah beku
               </th>
               <th scope="col">Qty fisik</th>
-              <th scope="col">Alasan selisih</th>
+              {alasan ? <th scope="col">Alasan selisih</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -101,21 +102,23 @@ export function FormHitungan({ aksi, baris, alasan }: { aksi: Aksi; baris: Baris
                       {g ? <small className="galat-kolom">{g}</small> : null}
                     </div>
                   </td>
-                  <td data-label="Alasan">
-                    <div className="kolom">
-                      <label htmlFor={`k-alasan_${b.id}`} className="sr">
-                        Alasan selisih {b.nama}
-                      </label>
-                      <select id={`k-alasan_${b.id}`} name={`alasan_${b.id}`} defaultValue={nilaiAwal(hasil, `alasan_${b.id}`, b.alasan)}>
-                        <option value="">Tanpa alasan</option>
-                        {alasan.map((a) => (
-                          <option key={a.nilai} value={a.nilai}>
-                            {a.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </td>
+                  {alasan ? (
+                    <td data-label="Alasan">
+                      <div className="kolom">
+                        <label htmlFor={`k-alasan_${b.id}`} className="sr">
+                          Alasan selisih {b.nama}
+                        </label>
+                        <select id={`k-alasan_${b.id}`} name={`alasan_${b.id}`} defaultValue={nilaiAwal(hasil, `alasan_${b.id}`, b.alasan)}>
+                          <option value="">Tanpa alasan</option>
+                          {alasan.map((a) => (
+                            <option key={a.nilai} value={a.nilai}>
+                              {a.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                  ) : null}
                 </tr>
               )
             })}

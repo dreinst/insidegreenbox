@@ -193,6 +193,7 @@ export const NAMA_PERISTIWA: Record<string, string> = {
   'pindah.posting': 'Posting pindah stok',
   'pindah.batal': 'Batalkan pindah stok',
   'impor.stok': 'Impor bahan dan saldo awal',
+  'harga.awal': 'Isi harga pokok awal',
   // tahap 5A
   'setoran.tambah': 'Buat setoran',
   'setoran.ubah': 'Ubah setoran',

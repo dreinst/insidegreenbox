@@ -92,7 +92,7 @@ export function pathLembarSah(berkas: string) {
   return izin.some((d) => folder === d || folder.startsWith(d + sep)) ? resolve(folder, tujuan.split(sep).at(-1)!) : null
 }
 
-const sel = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+export const sel = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
 
 // CSV pembanding untuk opname fisik di hari pindah: semua produk ESB, satuan dasarnya, dan qty buku ESB (jumlah semua
 // lokasi di posisi-stok.json, desimal memakai titik). Produk yang tidak ada di posisi stok ESB diberi qty kosong.

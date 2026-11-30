@@ -1146,6 +1146,7 @@ model StockOpname {
   no                String            @unique
   date              DateTime          @db.Date
   frozenAt          DateTime?         @map("frozen_at") @db.Timestamptz(6)
+  isOpening         Boolean           @default(false) @map("is_opening")
   note              String            @default("")
   status            DocStatus         @default(Draft)
   submittedBy       Int?              @map("submitted_by")

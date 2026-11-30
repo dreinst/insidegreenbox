@@ -15,6 +15,7 @@ import { medanBarisMemorial, medanKepalaMemorial } from '@/lib/akuntansi/memoria
 import { db } from '@/lib/db'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
+import { namaRekening } from '@/lib/rekening'
 import { hapusBarisMemorialAksi, hapusMemorialAksi, statusMemorialAksi, tambahBarisMemorialAksi, ubahKepalaMemorialAksi } from '../aksi'
 
 export const metadata: Metadata = { title: 'Jurnal' }
@@ -29,10 +30,11 @@ export default async function RincianJurnal({ params, searchParams }: { params: 
   const butuhSetuju = memorial ? await butuhSetujuMemorial(db) : false
   const t = memorial ? tombolMemorial(p, j.status, butuhSetuju, j.submittedBy) : null
   const akun = t?.ubah ? await pilihanAkun(db) : []
-  const [pembantu, pelanggan, pemasok] = await Promise.all([
+  const [pembantu, pelanggan, pemasok, rekening] = await Promise.all([
     memorial ? akunBukuPembantu(db) : new Map<number, string>(),
     t?.ubah ? db.customer.findMany({ where: { active: true }, orderBy: { name: 'asc' }, select: { id: true, name: true } }) : [],
     t?.ubah ? db.supplier.findMany({ where: { active: true }, orderBy: { name: 'asc' }, select: { id: true, name: true } }) : [],
+    t?.ubah ? db.bankAccount.findMany({ where: { active: true }, orderBy: { id: 'asc' } }) : [],
   ])
   // Baris memorial ke akun yang juga dibaca buku pembantu: peringatan keras sebelum posting (audit C-4).
   const kenaPembantu = memorial ? [...new Map(j.journalLines.filter((l) => pembantu.has(l.accountId)).map((l) => [l.accountId, `${l.account.code} ${l.account.name} (${pembantu.get(l.accountId)})`])).values()] : []
@@ -164,9 +166,10 @@ export default async function RincianJurnal({ params, searchParams }: { params: 
                       </span>
                     </td>
                     <td data-label="Keterangan" className="pecah">
-                      {l.memo || (l.customer || l.supplier ? '' : '-')}
+                      {l.memo || (l.customer || l.supplier || (memorial && l.bankAccountId) ? '' : '-')}
                       {l.customer ? <small className="redup jr-pihak">Pelanggan {l.customer.name}</small> : null}
                       {l.supplier ? <small className="redup jr-pihak">Pemasok {l.supplier.name}</small> : null}
+                      {memorial && l.bankAccountId ? <small className="redup jr-pihak">Rekening {j.rekening.get(l.bankAccountId)}</small> : null}
                     </td>
                     <td data-label="Debit" className="angka">
                       {l.debit ? rp(l.debit) : ''}
@@ -207,7 +210,12 @@ export default async function RincianJurnal({ params, searchParams }: { params: 
             <h3>Tambah baris</h3>
             <FormMaster
               aksi={tambahBarisMemorialAksi.bind(null, j.id)}
-              medan={medanBarisMemorial(akun, pelanggan, pemasok)}
+              medan={medanBarisMemorial(
+                akun,
+                pelanggan,
+                pemasok,
+                rekening.map((r) => ({ id: r.id, nama: namaRekening(r) })),
+              )}
               tombol="Tambah baris"
               kelasTombol="btn sekunder"
             />

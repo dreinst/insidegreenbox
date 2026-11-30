@@ -126,7 +126,26 @@ function satuanDasarEsb(p: ProdukEsb) {
   const dasar = p.satuan.filter((s) => s.dasar)
   return dasar.length === 1 ? dasar[0].nama : null
 }
-const faktorEsb = (p: ProdukEsb, satuan: string) => p.satuan.find((s) => kunciSatuan(s.nama) === kunciSatuan(satuan))?.faktor ?? null
+export const faktorEsb = (p: ProdukEsb, satuan: string) => p.satuan.find((s) => kunciSatuan(s.nama) === kunciSatuan(satuan))?.faktor ?? null
+
+// Pencocokan produk ESB ke produk sistem: kode ESB dulu, lalu nama (dipakai juga oleh harga-awal.ts).
+export function pencocokProduk<T extends { code: string; name: string }>(produk: T[]) {
+  const perKode = new Map(produk.map((p) => [p.code, p]))
+  const perNama = new Map(produk.map((p) => [kunciNama(p.name), p]))
+  return (p: ProdukEsb) => {
+    const adaKode = perKode.get(kodeProdukEsb(p.idEsb))
+    return { adaKode, ada: adaKode ?? perNama.get(kunciNama(p.nama)) }
+  }
+}
+
+// Produk yang bisa dipakai resep: nama produk sistem, satuan dasarnya, dan data ESB-nya. Kuncinya kunciNama nama ESB.
+type ProdukPakai = { nama: string; satuanDasar: string; esb: ProdukEsb }
+
+// Qty bahan dalam satuan dasar ESB produk itu, 3 desimal. Null bila satuannya tidak ada di tabel satuan produk.
+function qtyDasar(bahan: { esb: ProdukEsb }, satuanTeks: string, qty: Desimal) {
+  const f = faktorEsb(bahan.esb, satuanTeks)
+  return f && f.gt(0) ? qty.mul(f).toDecimalPlaces(3, Desimal.ROUND_HALF_UP) : null
+}
 
 // Paket ESB tidak menyimpan nama menu paketnya. Menu paket (kategori berisi kata "paket") dipasangkan dengan isi paket
 // menurut jumlah kata yang sama di namanya. Pasangan hanya diterima bila skor tertinggi tunggal dan saling memilih.
@@ -172,10 +191,8 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
   const kategoriAda = new Map(k.kategoriProduk.map((c) => [kunciNama(c.name), c.name]))
   const kategoriProduk: Rencana['kategoriProduk'] = { baru: [], dilewati: [] }
   const produk: Rencana['produk'] = { baru: [], dilewati: [], gagal: [], konversiNonaktif: 0 }
-  const produkAdaKode = new Map(k.produk.map((p) => [p.code, p]))
-  const produkAdaNama = new Map(k.produk.map((p) => [kunciNama(p.name), p]))
-  // Produk yang bisa dipakai resep: kunci nama ESB ke nama produk sistem, satuan dasarnya, dan data ESB-nya.
-  const produkPakai = new Map<string, { nama: string; satuanDasar: string; esb: ProdukEsb }>()
+  const cocokkan = pencocokProduk(k.produk)
+  const produkPakai = new Map<string, ProdukPakai>()
   const produkGagal = new Map<string, string>()
   for (const p of data.produk) {
     const kunci = kunciNama(p.nama)
@@ -197,10 +214,8 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
       continue
     }
     const kode = kodeProdukEsb(p.idEsb)
-    const adaKode = produkAdaKode.get(kode)
-    const adaNama = produkAdaNama.get(kunci)
-    if (adaKode || adaNama) {
-      const ada = (adaKode ?? adaNama)!
+    const { adaKode, ada } = cocokkan(p)
+    if (ada) {
       produk.dilewati.push({ nama: p.nama, alasan: adaKode ? 'sudah diimpor' : `nama sudah dipakai produk ${ada.code}` })
       if (kanonSatuan(ada.satuanDasar) === kanonSatuan(dasar)) produkPakai.set(kunci, { nama: ada.name, satuanDasar: ada.satuanDasar, esb: p })
       else produkGagal.set(kunci, `produk ${ada.code} di sistem bersatuan dasar ${ada.satuanDasar}, di ESB ${dasar}`)
@@ -240,10 +255,6 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
   const resepAda = new Map(k.resep.map((r) => [kunciNama(r.name), r]))
   const resep: Rencana['resep'] = { baru: [], dilewati: [], gagal: [] }
   const resepPakai = new Set<string>()
-  const baseQty = (bahan: { esb: ProdukEsb }, satuanTeks: string, qty: Desimal) => {
-    const f = faktorEsb(bahan.esb, satuanTeks)
-    return f && f.gt(0) ? qty.mul(f).toDecimalPlaces(3, Desimal.ROUND_HALF_UP) : null
-  }
   for (const f of data.formula) {
     const kunci = kunciNama(f.nama)
     const ada = resepAda.get(kunci)
@@ -252,7 +263,7 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
       resepPakai.add(kunci)
       continue
     }
-    const hasil = susunResep(f, produkPakai, produkGagal, baseQty)
+    const hasil = susunResep(f, produkPakai, produkGagal)
     if ('alasan' in hasil) resep.gagal.push({ nama: f.nama, alasan: hasil.alasan })
     else {
       resep.baru.push(hasil)
@@ -438,12 +449,7 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
   }
 }
 
-function susunResep(
-  f: FormulaEsb,
-  produkPakai: Map<string, { nama: string; satuanDasar: string; esb: ProdukEsb }>,
-  produkGagal: Map<string, string>,
-  baseQty: (bahan: { esb: ProdukEsb }, satuan: string, qty: Desimal) => Desimal | null,
-): ResepBaru | { alasan: string } {
+function susunResep(f: FormulaEsb, produkPakai: Map<string, ProdukPakai>, produkGagal: Map<string, string>): ResepBaru | { alasan: string } {
   const kind = f.tipe === 'Menu' ? 'menu' : f.tipe === 'Assembly' ? 'assembly' : null
   if (!kind) return { alasan: `tipe ${f.tipe} tidak didukung` }
   if (!f.baris.length) return { alasan: 'tanpa baris bahan' }
@@ -452,7 +458,7 @@ function susunResep(
   if (kind === 'assembly') {
     const h = produkPakai.get(kunciNama(f.produkHasil))
     if (!h) return { alasan: `produk hasil ${f.produkHasil || '(kosong)'} ${produkGagal.has(kunciNama(f.produkHasil)) ? `tidak bisa dipakai: ${produkGagal.get(kunciNama(f.produkHasil))}` : 'tidak ditemukan'}` }
-    const q = baseQty(h, f.satuanHasil, new Desimal(1))
+    const q = qtyDasar(h, f.satuanHasil, new Desimal(1))
     if (!q || q.lte(0)) return { alasan: `satuan hasil ${f.satuanHasil || '(kosong)'} tidak ada di tabel satuan ${f.produkHasil}` }
     produkHasil = h.nama
     outputQty = q
@@ -470,7 +476,7 @@ function susunResep(
       kurang.push(`${b.bahan} (qty ${b.qtyTeks || 'kosong'} tidak sah)`)
       continue
     }
-    const q = baseQty(p, b.satuan, b.qty)
+    const q = qtyDasar(p, b.satuan, b.qty)
     if (!q || q.lte(0)) {
       kurang.push(`${b.bahan} (satuan ${b.satuan} tidak ada di tabel satuannya)`)
       continue

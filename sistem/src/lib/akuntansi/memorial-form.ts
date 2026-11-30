@@ -12,7 +12,13 @@ export const medanKepalaMemorial = (awal: { date: string; memo: string }): Medan
   { jenis: 'area', nama: 'memo', label: 'Keterangan', awal: awal.memo, maxLength: 300, lebar: true },
 ]
 
-export function medanBarisMemorial(akun: { id: number; code: string; name: string }[], pelanggan: { id: number; name: string }[], pemasok: { id: number; name: string }[]): Medan[] {
+// rekening: rekening bank aktif. Bila kosong, pilihan rekening tidak tampil.
+export function medanBarisMemorial(
+  akun: { id: number; code: string; name: string }[],
+  pelanggan: { id: number; name: string }[],
+  pemasok: { id: number; name: string }[],
+  rekening: { id: number; nama: string }[] = [],
+): Medan[] {
   const pihak: Pilihan[] = [
     { nilai: '', label: 'Tanpa (akun selain Piutang dan Hutang Usaha)' },
     ...pelanggan.map((c) => ({ nilai: `c:${c.id}`, label: `Pelanggan: ${c.name}` })),
@@ -23,6 +29,18 @@ export function medanBarisMemorial(akun: { id: number; code: string; name: strin
     { jenis: 'angka', nama: 'debit', label: 'Debit (Rp)', placeholder: '0', bantuan: 'Isi debit atau kredit saja.' },
     { jenis: 'angka', nama: 'kredit', label: 'Kredit (Rp)', placeholder: '0' },
     { jenis: 'pilih', nama: 'pihak', label: 'Pelanggan atau pemasok', pilihan: pihak, bantuan: 'Wajib untuk baris Piutang Usaha (pelanggan) dan Hutang Usaha (pemasok).', lebar: true },
+    ...(rekening.length
+      ? [
+          {
+            jenis: 'pilih' as const,
+            nama: 'bankAccountId',
+            label: 'Rekening bank',
+            pilihan: [{ nilai: '', label: 'Tanpa rekening' }, ...rekening.map((r) => ({ nilai: String(r.id), label: r.nama }))],
+            bantuan: 'Opsional, untuk baris akun bank. Posisi Kas dan Rekonsiliasi Bank mencatat baris ini di rekening itu.',
+            lebar: true,
+          },
+        ]
+      : []),
     { jenis: 'teks', nama: 'memo', id: ID_MEMO_BARIS, label: 'Keterangan baris', maxLength: 200, lebar: true },
   ]
 }
