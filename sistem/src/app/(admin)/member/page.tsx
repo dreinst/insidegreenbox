@@ -93,8 +93,9 @@ export default async function DaftarMember({ searchParams }: { searchParams: Pro
                   <td data-label="Kunjungan" className="angka">
                     {m.visits}
                   </td>
-                  <td data-label="Potongan" className="angka">
-                    {teksPotongan(potonganMember(m), m.discountOn ? '-' : 'Dimatikan')}
+                  <td data-label="Potongan" className="angka potongan">
+                    {/* Belanja minimum ada di rincian member, supaya kolom ini tetap pendek. */}
+                    {teksPotongan({ ...potonganMember(m), minBelanja: 0 }, m.discountOn ? '-' : 'Dimatikan')}
                   </td>
                   <td data-label="Status">
                     <Lencana aktif={m.active} />

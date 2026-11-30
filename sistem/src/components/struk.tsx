@@ -88,7 +88,7 @@ export function IsiStruk({ j }: { j: Jual }) {
         {j.disc - j.promoDisc > 0n ? (
           <div>
             <dt>Potongan member {labelPotonganStruk(Number(j.memberPct), Number(j.disc - j.promoDisc), subReguler)}</dt>
-            <dd>-{rupiah(j.disc - j.promoDisc)}</dd>
+            <dd className="uang">-{rupiah(j.disc - j.promoDisc)}</dd>
           </div>
         ) : null}
         {j.promoName && j.promoDisc === 0n ? (

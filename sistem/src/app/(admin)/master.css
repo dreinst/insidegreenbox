@@ -31,6 +31,8 @@
 .saring-harga .saring-tombol { grid-column: 1 / -1 }
 .tabel .angka { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
 .tabel th.angka { text-align: right }
+/* Potongan member bisa berupa teks panjang ("Rp 5.000 per transaksi, belanja minimum Rp 1.000"), jadi boleh turun baris. */
+.tabel .angka.potongan { white-space: normal }
 .naik { color: #0B6B09; font-weight: 700 }
 .turun { color: var(--red); font-weight: 700 }
 .riwayat-baris { margin: 0 0 14px; padding: 0 }

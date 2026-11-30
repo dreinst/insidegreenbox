@@ -57,7 +57,7 @@ export default async function DaftarTingkat({ searchParams }: { searchParams: Pr
                   <td data-label="Syarat kunjungan" className="angka">
                     {t.minVisits}
                   </td>
-                  <td data-label="Potongan" className="angka">
+                  <td data-label="Potongan" className="angka potongan">
                     {teksPotongan(potonganTingkat(t))}
                   </td>
                   <td data-label="Member" className="angka">
