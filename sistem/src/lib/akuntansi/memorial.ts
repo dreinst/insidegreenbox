@@ -11,8 +11,10 @@ import { pastikanIzin, punyaIzin, saklarNyala, type Pengguna } from '../izin-int
 import { ambilNomor } from '../nomor'
 import { transisiSah } from '../status'
 import { skemaUang } from '../master'
+import { namaRekening } from '../rekening'
 import { tanggalIso } from '../waktu'
 import { buatJurnalBalik, pastikanPeriodeTerbuka, tanggalJurnal } from './jurnal'
+import { kunciBank, pembacaAkun } from './pemetaan'
 
 type Aktor = Pick<Pengguna, 'id' | 'izin' | 'saklar'>
 const MENU = 'akun.jurnal'
@@ -39,12 +41,18 @@ const uang = (label: string) => z.preprocess((v) => (v == null ? '' : String(v))
 // dicocokkan per pelanggan atau pemasok (audit C-4).
 const skemaPihak = z.preprocess((v) => (v == null ? '' : String(v).trim()), z.string().regex(/^(|[cs]:[1-9]\d{0,9})$/, 'Pilih pelanggan atau pemasok dari daftar.'))
 
+// Rekening bank opsional di baris akun bank (KONTRAK 11 butir 183). Kosong berarti tanpa rekening.
+const skemaRekening = z
+  .preprocess((v) => (v == null ? '' : String(v).trim()), z.string().regex(/^(|[1-9]\d{0,8})$/, 'Pilih rekening dari daftar.'))
+  .transform((v) => (v ? Number(v) : null))
+
 export const skemaBarisMemorial = z
   .object({
     accountId: z.coerce.number({ message: 'Pilih akun.' }).int('Pilih akun.').positive('Pilih akun.'),
     debit: uang('Debit'),
     kredit: uang('Kredit'),
     pihak: skemaPihak.default(''),
+    bankAccountId: skemaRekening,
     memo: z.string().trim().max(200, 'Keterangan baris paling panjang 200 huruf.').default(''),
   })
   .refine((b) => (b.debit > 0n) !== (b.kredit > 0n), { path: ['debit'], message: 'Isi debit atau kredit saja, lebih dari 0.' })
@@ -106,14 +114,17 @@ export async function tambahBarisMemorial(db: Db, k: Konteks, aktor: Aktor, id: 
     if (!a) throw new GalatAturan('Akun tidak ditemukan.', 'accountId')
     if (!a.active || !a.isPostable) throw new GalatAturan(`${a.code} ${a.name} nonaktif atau akun induk, pilih akun lain.`, 'accountId')
     const pihak = await pihakBaris(tx, a, d.pihak)
-    const l = await tx.journalLine.create({ data: { journalId: id, accountId: a.id, debit: d.debit, credit: d.kredit, memo: d.memo, customerId: pihak.customerId, supplierId: pihak.supplierId } })
+    const rekening = d.bankAccountId === null ? null : await rekeningBaris(tx, a, d.bankAccountId)
+    const l = await tx.journalLine.create({
+      data: { journalId: id, accountId: a.id, debit: d.debit, credit: d.kredit, memo: d.memo, customerId: pihak.customerId, supplierId: pihak.supplierId, bankAccountId: rekening?.id ?? null },
+    })
     await tx.journal.update({ where: { id }, data: { updatedBy: aktor.id } })
     await catatAudit(tx, k, {
       action: 'memorial.baris_tambah',
       docType: 'journal',
       docId: id,
       summary: `Menambah baris ${a.code} ${a.name} ${d.debit ? `debit ${rp(d.debit)}` : `kredit ${rp(d.kredit)}`} di ${j.no}`,
-      after: { lineId: l.id, akun: a.code, debit: d.debit, kredit: d.kredit, memo: d.memo, ...(pihak.nama ? { pihak: pihak.nama } : {}) },
+      after: { lineId: l.id, akun: a.code, debit: d.debit, kredit: d.kredit, memo: d.memo, ...(pihak.nama ? { pihak: pihak.nama } : {}), ...(rekening ? { rekening: rekening.nama } : {}) },
     })
     return l
   })
@@ -172,6 +183,16 @@ async function pihakBaris(tx: DbAtauTx, a: { id: number; code: string; name: str
   return { customerId: null, supplierId: null, nama: null }
 }
 
+// Rekening harus aktif, dan akun COA-nya (pemetaan bank.<id>, lalu bank) harus sama dengan akun barisnya.
+async function rekeningBaris(tx: DbAtauTx, a: { id: number; code: string; name: string }, id: number) {
+  const r = await tx.bankAccount.findUnique({ where: { id } })
+  if (!r || !r.active) throw new GalatAturan('Rekening tidak ditemukan atau nonaktif.', 'bankAccountId')
+  const akun = await pembacaAkun(tx)(kunciBank(id))
+  const nama = namaRekening(r)
+  if (akun.id !== a.id) throw new GalatAturan(`${nama} memakai akun ${akun.code} ${akun.name}, sedangkan baris ini ${a.code} ${a.name}. Pilih akun itu atau kosongkan rekeningnya.`, 'bankAccountId')
+  return { id, nama }
+}
+
 export async function hapusBarisMemorial(db: Db, k: Konteks, aktor: Aktor, id: number, idBaris: number) {
   pastikanTU(aktor)
   return db.$transaction(async (tx) => {
@@ -208,6 +229,11 @@ function periksaIsi(j: Awaited<ReturnType<typeof kunci>>) {
   return debit
 }
 
+// Rekening atau pemetaannya bisa berubah sesudah baris ditambahkan, jadi diperiksa lagi saat diajukan dan diposting.
+async function periksaRekening(tx: Tx, j: Awaited<ReturnType<typeof kunci>>) {
+  for (const l of j.journalLines) if (l.bankAccountId !== null) await rekeningBaris(tx, l.account, l.bankAccountId)
+}
+
 export type AksiMemorial = 'ajukan' | 'kembalikan' | 'posting' | 'batal'
 
 export async function ubahStatusMemorial(db: Db, k: Konteks, aktor: Aktor, id: number, aksi: AksiMemorial, opsi: { alasan?: string } = {}) {
@@ -226,6 +252,7 @@ export async function ubahStatusMemorial(db: Db, k: Konteks, aktor: Aktor, id: n
       pastikanTU(aktor)
       if (!transisiSah('pelaksana', j.status, 'Diajukan')) tolak()
       const total = periksaIsi(j)
+      await periksaRekening(tx, j)
       data = { status: 'Diajukan', submittedBy: aktor.id, submittedAt: sekarang }
       ringkas = `Mengajukan jurnal memorial ${j.no} senilai ${rp(total)}`
     } else if (aksi === 'kembalikan') {
@@ -242,6 +269,7 @@ export async function ubahStatusMemorial(db: Db, k: Konteks, aktor: Aktor, id: n
       if (setuju) pastikanIzin(aktor, MENU, 'S')
       periksaTanggal(j.date)
       const total = periksaIsi(j)
+      await periksaRekening(tx, j)
       const periodId = await pastikanPeriodeTerbuka(tx, j.date)
       data = { status: 'Diposting', postedAt: sekarang, postedBy: aktor.id, period: { connect: { id: periodId } }, ...(setuju ? { approvedBy: aktor.id, approvedAt: sekarang } : {}) }
       ringkas = `${setuju ? 'Menyetujui dan memposting' : 'Memposting'} jurnal memorial ${j.no} senilai ${rp(total)}`
@@ -335,8 +363,11 @@ export async function ambilJurnal(db: DbAtauTx, id: number) {
   const ids = [j.createdBy, j.postedBy, j.submittedBy, j.approvedBy, j.cancelledBy].filter((x): x is number => !!x)
   const nama = new Map((await db.appUser.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]))
   const n = (x: number | null) => (x ? (nama.get(x) ?? `#${x}`) : null)
+  const idRekening = j.journalLines.map((l) => l.bankAccountId).filter((x): x is number => x !== null)
+  const rekening = new Map((idRekening.length ? await db.bankAccount.findMany({ where: { id: { in: idRekening } } }) : []).map((r) => [r.id, namaRekening(r)]))
   return {
     ...j,
+    rekening,
     debit: j.journalLines.reduce((a, l) => a + l.debit, 0n),
     kredit: j.journalLines.reduce((a, l) => a + l.credit, 0n),
     nama: { dibuat: n(j.createdBy), diposting: n(j.postedBy), diajukan: n(j.submittedBy), disetujui: n(j.approvedBy), dibatalkan: n(j.cancelledBy) },
