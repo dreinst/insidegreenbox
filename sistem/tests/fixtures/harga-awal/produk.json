@@ -1,0 +1,16 @@
+{"baris":[
+{"id": "1", "daftar": ["1", "Tepung Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "2", "daftar": ["2", "Gula Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "3", "daftar": ["3", "Sirup Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["ML", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"], ["Botol@500ML", "500", "", "", "", "", "", "", "tidak", "tidak", "tidak", "tidak", "Active"]]},
+{"id": "4", "daftar": ["4", "Cuka Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["ML", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "5", "daftar": ["5", "Kertas Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["Pcs", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "6", "daftar": ["6", "Saus Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "7", "daftar": ["7", "Garam Karangan", "", "", "RAW MATERIAL", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "8", "daftar": ["8", "WIP ADONAN", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"], ["batch @500GR", "500", "", "", "", "", "", "", "tidak", "tidak", "tidak", "tidak", "Active"]]},
+{"id": "9", "daftar": ["9", "WIP ROTI", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["Porsi", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "10", "daftar": ["10", "WIP SAUS", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "11", "daftar": ["11", "WIP PUTAR A", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "12", "daftar": ["12", "WIP PUTAR B", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "13", "daftar": ["13", "WIP TANPA RESEP", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "14", "daftar": ["14", "WIP JADI", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]}
+]}

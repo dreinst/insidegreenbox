@@ -1,0 +1,11 @@
+{"baris":[
+["1", "WIP ADONAN", "", "Assembly", "", "WIP ADONAN", "", "batch @500GR", "0,00", "", "Tepung Karangan", "", "GR", "400,00", "0,00"],
+["2", "WIP ADONAN", "", "Assembly", "", "WIP ADONAN", "", "batch @500GR", "0,00", "", "Sirup Karangan", "", "Botol@500ML", "0,20", "0,00"],
+["3", "WIP ROTI", "", "Assembly", "", "WIP ROTI", "", "Porsi", "0,00", "", "WIP ADONAN", "", "GR", "50,00", "0,00"],
+["4", "WIP ROTI", "", "Assembly", "", "WIP ROTI", "", "Porsi", "0,00", "", "Gula Karangan", "", "GR", "3,00", "0,00"],
+["5", "WIP SAUS", "", "Assembly", "", "WIP SAUS", "", "GR", "0,00", "", "Saus Karangan", "", "GR", "2,00", "0,00"],
+["6", "WIP PUTAR A", "", "Assembly", "", "WIP PUTAR A", "", "GR", "0,00", "", "WIP PUTAR B", "", "GR", "1,00", "0,00"],
+["7", "WIP PUTAR B", "", "Assembly", "", "WIP PUTAR B", "", "GR", "0,00", "", "WIP PUTAR A", "", "GR", "1,00", "0,00"],
+["8", "WIP JADI", "", "Assembly", "", "WIP JADI", "", "GR", "0,00", "", "Saus Karangan", "", "GR", "1,00", "0,00"],
+["9", "MENU KARANGAN", "", "Menu", "", "-", "", "-", "0,00", "", "Tepung Karangan", "", "GR", "10,00", "0,00"]
+]}

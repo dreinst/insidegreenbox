@@ -154,6 +154,38 @@ export function uraikanPosisiStok(j: Tabel): PosisiStokEsb[] {
   }))
 }
 
+export type QtyNilai = { qty: Desimal; nilai: Desimal }
+export type NilaiEsb = { nama: string; satuan: string; akhir: QtyNilai; beli: QtyNilai; produksi: QtyNilai; awal: QtyNilai }
+
+// nilai-persediaan-nov.json (Inventory Valuation Report, hanya dipakai harga awal, KONTRAK 11 butir 180). Kolom dicari
+// menurut judulnya: pasangan Qty (tanggal) dan Value (tanggal) pertama adalah saldo awal, yang terakhir saldo akhir.
+// Angka yang tidak terbaca menghentikan pembacaan, supaya tidak dianggap 0.
+export function uraikanNilai(j: Tabel): NilaiEsb[] {
+  const kolom = (j.kolom ?? []).map(teks)
+  const letak = (judul: string | RegExp, akhir = false) => {
+    const cocok = kolom.flatMap((c, i) => ((typeof judul === 'string' ? c === judul : judul.test(c)) ? [i] : []))
+    if (!cocok.length) throw new Error(`Kolom ${judul} tidak ada di ${BERKAS_NILAI}.`)
+    return akhir ? cocok[cocok.length - 1] : cocok[0]
+  }
+  const pasang = (q: string | RegExp, v: string | RegExp, akhir = false) => [letak(q, akhir), letak(v, akhir)] as const
+  const iNama = letak('Product Name')
+  const iSatuan = letak('Unit')
+  const awal = pasang(/^Qty \(/, /^Value \(/)
+  const akhir = pasang(/^Qty \(/, /^Value \(/, true)
+  if (awal[0] === akhir[0] || awal[1] === akhir[1]) throw new Error(`Saldo awal dan saldo akhir tidak lengkap di ${BERKAS_NILAI}.`)
+  const beli = pasang('Purchase Qty', 'Purchase Value')
+  const produksi = pasang('Manufacturing In Qty', 'Manufacturing In Value')
+  return barisData(j).map((b) => {
+    const angka = (i: number) => {
+      const n = bacaAngka(teks(b[i]))
+      if (!n) throw new Error(`Angka ${kolom[i]} untuk ${teks(b[iNama])} di ${BERKAS_NILAI} tidak terbaca.`)
+      return n
+    }
+    const isi = ([q, v]: readonly [number, number]): QtyNilai => ({ qty: angka(q), nilai: angka(v) })
+    return { nama: teks(b[iNama]), satuan: teks(b[iSatuan]), akhir: isi(akhir), beli: isi(beli), produksi: isi(produksi), awal: isi(awal) }
+  })
+}
+
 export function uraikanSatuan(j: Tabel) {
   return (j.baris ?? []).filter((b) => Array.isArray(b) && teks(b[0])).map((b) => ({ nama: teks(b[0]), aktif: teks(b[3]) !== 'Not Active' }))
 }
@@ -174,6 +206,18 @@ export const BERKAS_ESB = {
   posisiStok: 'posisi-stok.json',
 } as const
 
+// Terpisah dari BERKAS_ESB, karena impor master tidak membaca nilai persediaan.
+export const BERKAS_NILAI = 'nilai-persediaan-nov.json'
+
+// Data untuk harga awal: produk (tabel satuan), formula, dan nilai persediaan.
+export function bacaDataHarga(folder: string) {
+  return {
+    produk: uraikanProduk(bacaBerkas(folder, BERKAS_ESB.produk) as Mentah),
+    formula: uraikanFormula(bacaBerkas(folder, BERKAS_ESB.formula) as Tabel),
+    nilai: uraikanNilai(bacaBerkas(folder, BERKAS_NILAI) as Tabel),
+  }
+}
+
 export function uraikanSemua(m: Record<keyof typeof BERKAS_ESB, unknown>): DataEsb {
   return {
     satuan: uraikanSatuan(m.satuan as Tabel),
@@ -187,15 +231,18 @@ export function uraikanSemua(m: Record<keyof typeof BERKAS_ESB, unknown>): DataE
   }
 }
 
-// Membaca semua berkas dari folder ekspor. Berkas yang hilang menghentikan impor dengan pesan yang menyebut namanya.
+// Berkas yang hilang atau rusak menghentikan impor dengan pesan yang menyebut namanya.
+function bacaBerkas(folder: string, berkas: string): unknown {
+  try {
+    return JSON.parse(readFileSync(join(folder, berkas), 'utf8'))
+  } catch (e) {
+    throw new Error(`Berkas ${berkas} tidak bisa dibaca dari ESB_EKSPOR_DIR: ${e instanceof Error ? e.message : e}`)
+  }
+}
+
+// Membaca semua berkas master dari folder ekspor.
 export function bacaFolderEsb(folder: string): DataEsb {
   const mentah = {} as Record<keyof typeof BERKAS_ESB, unknown>
-  for (const [kunci, berkas] of Object.entries(BERKAS_ESB) as [keyof typeof BERKAS_ESB, string][]) {
-    try {
-      mentah[kunci] = JSON.parse(readFileSync(join(folder, berkas), 'utf8'))
-    } catch (e) {
-      throw new Error(`Berkas ${berkas} tidak bisa dibaca dari ESB_EKSPOR_DIR: ${e instanceof Error ? e.message : e}`)
-    }
-  }
+  for (const [kunci, berkas] of Object.entries(BERKAS_ESB) as [keyof typeof BERKAS_ESB, string][]) mentah[kunci] = bacaBerkas(folder, berkas)
   return uraikanSemua(mentah)
 }
