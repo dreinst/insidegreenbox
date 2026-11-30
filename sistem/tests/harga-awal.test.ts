@@ -1,6 +1,7 @@
 // Tes harga pokok awal (tugas 013, KONTRAK 11 butir 180 dan 181). Fixture di tests/fixtures/harga-awal isinya karangan.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, before, beforeEach, describe, test } from 'node:test'
@@ -370,5 +371,54 @@ describe('baca dan terapkan', () => {
       assert.deepEqual(await harga(), ['0', '0', '0'], String(pesan))
     }
     assert.equal((await audit()).length, 0)
+  })
+})
+
+describe('alur pemilik lewat skrip harga:awal', () => {
+  test('susun, isi harga_manual, ditolak karena basi, susun dengan --isi, lalu terapkan dua kali', async () => {
+    const { db, url, hapus } = await siapkanDbUji('hargaalur')
+    const folder = mkdtempSync(path.join(tmpdir(), 'harga-alur-'))
+    try {
+      await isiBawaanStok(db)
+      await db.unit.create({ data: { name: 'Porsi', symbol: 'Porsi' } })
+      const unit = new Map((await db.unit.findMany()).map((u) => [u.name, u.id]))
+      const id = new Map<string, number>()
+      for (const p of sistem) id.set(p.code, (await db.product.create({ data: { code: p.code, name: p.name, kind: p.kind, baseUnitId: unit.get(p.satuanDasar)! } })).id)
+      for (const [hasil, r] of resep) {
+        const bom = await db.bom.create({
+          data: { code: `BA-${hasil}`, name: `Resep ${hasil}`, kind: 'assembly', productId: id.get(hasil)!, outputQty: r.hasil, bomLines: { create: r.bahan.map((b) => ({ productId: id.get(b.kode)!, qty: b.qty })) } },
+        })
+        await db.product.update({ where: { code: hasil }, data: { bomId: bom.id } })
+      }
+      const skrip = (...arg: string[]) => {
+        const h = spawnSync('npx', ['tsx', 'scripts/harga-awal.ts', ...arg], { env: { ...process.env, DATABASE_URL: url, ESB_EKSPOR_DIR: FIXTURE }, encoding: 'utf8' })
+        return { kode: h.status, teks: h.stdout + h.stderr }
+      }
+      const [satu, dua] = [path.join(folder, 'satu.csv'), path.join(folder, 'dua.csv')]
+      const harga = async (nama: string) => (await db.product.findUniqueOrThrow({ where: { code: kode(nama) } })).lastCost.toString()
+
+      assert.equal(skrip('--susun', satu).kode, 0)
+      // Resep sistem di basis data menghasilkan usulan yang sama dengan susunHargaAwal.
+      const usulan = (berkas: string, nama: string) => uraikanCsv(readFileSync(berkas, 'utf8')).find((b) => b[0] === kode(nama))!
+      assert.deepEqual([usulan(satu, 'WIP ROTI')[8], usulan(satu, 'WIP HAMBAR')[8]], ['1030.0000', ''])
+      const isi = uraikanCsv(readFileSync(satu, 'utf8')).map((b) => (b[0] === kode('Garam Karangan') ? b.map((x, i) => (i === 9 ? '5,5' : x)) : b))
+      writeFileSync(satu, isi.map(hargaCsv).join('\n'))
+
+      const basi = skrip('--baca', satu, '--terapkan')
+      assert.equal(basi.kode, 1)
+      assert.match(basi.teks, /2 WIP sudah basi \(WIP ASIN, WIP HAMBAR\).*--susun <csv baru> --isi <csv ini>/)
+      assert.equal(await db.product.count({ where: { lastCost: { gt: 0 } } }), 0)
+
+      assert.equal(skrip('--susun', dua, '--isi', satu).kode, 0)
+      assert.deepEqual([usulan(dua, 'Garam Karangan')[9], usulan(dua, 'WIP HAMBAR')[8]], ['5.5000', '5.5000'])
+      const tulis = skrip('--baca', dua, '--terapkan')
+      assert.deepEqual([tulis.kode, /Diterapkan: 15 perubahan/.test(tulis.teks)], [0, true], tulis.teks)
+      assert.deepEqual([await harga('Garam Karangan'), await harga('WIP HAMBAR'), await harga('WIP ROTI'), await harga('WIP KOSONG')], ['5.5', '5.5', '1030', '0'])
+      assert.match(skrip('--baca', dua, '--terapkan').teks, /Diterapkan: 0 perubahan/)
+      for (const salah of [['--isi', satu], ['--susun', dua, '--terapkan'], ['--baca', dua, '--isi', satu]]) assert.match(skrip(...salah).teks, /Argumen tidak dikenal/)
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+      await hapus()
+    }
   })
 })
