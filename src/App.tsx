@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { BEANS, DRINKS, MILK, type Drink, type Level, type Serve } from './data'
-import { discountOf, findMember, fmt, getStore, imgSrc, menuDrinks, menuFoods, nextTier, priceK, tierOf, update, useStore, waDigits, type Item, type Member as MemberRec, type Store } from './store'
+import { fmt, imgSrc, menuDrinks, menuFoods, priceK, useStore, type Item } from './store'
 
 // Admin dimuat terpisah supaya pengunjung biasa tidak ikut mengunduhnya.
 const Admin = lazy(() => import('./Admin'))
@@ -123,103 +123,34 @@ const Pola = ({ img, alt, r, cls = '' }: { img: string; alt: string; r: number; 
   <div className={`pola reveal ${cls}`} style={{ '--r': `${r}deg` } as CSSProperties}><span className="tape" /><img src={imgSrc(img)} alt={alt} /></div>
 )
 
-// Bagian member "Greenbox Key". Tingkat, aturan, dan daftar member semuanya dari store.
-type Msg = { ok: boolean; text: ReactNode } | null
-const TONES = ['ink', '', 'butter']
-const digitsOf = (v: string) => v.replace(/\D/g, '')
-const validWa = (v: string) => { const n = digitsOf(v).length; return n >= 9 && n <= 14 }
-
-function MemberSection({ st }: { st: Store }) {
-  const tiers = [...st.tiers].sort((a, b) => a.min - b.min)
-  const first = tiers[0]
-  const [name, setName] = useState('')
-  const [wa, setWa] = useState('')
-  const [msg, setMsg] = useState<Msg>(null)
-  const [checkWa, setCheckWa] = useState('')
-  const [asked, setAsked] = useState<string | null>(null)
-
-  const register = (e: FormEvent) => {
-    e.preventDefault()
-    const nm = name.trim().replace(/\s+/g, ' ')
-    if (!nm) return setMsg({ ok: false, text: 'Isi namamu dulu ya.' })
-    if (!validWa(wa)) return setMsg({ ok: false, text: 'Nomor WhatsApp harus 9 sampai 14 digit.' })
-    const num = waDigits(wa)
-    const ex = findMember(getStore(), num)
-    if (ex) {
-      const t = tierOf(ex, st.tiers)
-      return setMsg({ ok: true, text: <>Nomor ini sudah terdaftar atas nama <b>{ex.name.split(' ')[0]}</b>. Posisimu di {t.name}, {ex.visits} kunjungan.</> })
-    }
-    const m: MemberRec = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: nm, wa: num, visits: 0, discount: true, joined: Date.now(), note: '' }
-    if (!update(s => ({ ...s, members: [...s.members, m] }))) return setMsg({ ok: false, text: 'Pendaftaran belum tersimpan. Coba lagi, atau daftar lewat kasir.' })
-    const t = tierOf(m, st.tiers)
-    setMsg({ ok: true, text: <>Kuncimu sudah jadi, <b>{nm.split(' ')[0]}</b>. Kamu mulai di {t.name} dengan potongan {discountOf(m, st.tiers)}%.</> })
-    setName(''); setWa('')
-  }
-  const check = (e: FormEvent) => { e.preventDefault(); setAsked(checkWa) }
-
-  // Hasil cek dihitung dari store tiap render, jadi ikut berubah kalau kasir mencatat kunjungan.
-  const found = asked !== null && validWa(asked) ? findMember(st, asked) : undefined
-  let result: ReactNode = null
-  if (asked !== null && !validWa(asked)) result = <p className="mnote">Nomor WhatsApp harus 9 sampai 14 digit.</p>
-  else if (asked !== null && !found) result = <p className="mnote">Nomor ini belum terdaftar. Daftar dulu lewat formulir Daftar.</p>
-  else if (found) {
-    const t = tierOf(found, st.tiers), nx = nextTier(found, st.tiers), pct = discountOf(found, st.tiers)
-    const prog = nx ? Math.min(1, Math.max(0, (found.visits - t.min) / (nx.min - t.min))) : 1
-    result = (
-      <div className="mres">
-        <b className="lbl">KUNCI ATAS NAMA</b>
-        <h4 className="disp">{found.name.split(' ')[0]}</h4>
-        <div className="mstats">
-          <div><small>Tingkat</small><b>{t.name}</b></div>
-          <div><small>Kunjungan</small><b>{found.visits}</b></div>
-          <div><small>Potongan</small><b>{found.discount ? `${pct}%` : 'Nonaktif'}</b></div>
-        </div>
-        {!found.discount && <p className="mnote">Potongan untuk nomor ini sedang tidak aktif. Tanyakan ke kasir ya, nanti dibantu.</p>}
-        <div className="mbar" aria-hidden="true"><i style={{ transform: `scaleX(${prog})` }} /></div>
-        <p className="mnext">{nx ? <>{nx.min - found.visits} kunjungan lagi menuju <b>{nx.name}</b> ({nx.pct}%).</> : 'Kamu sudah di tingkat tertinggi.'}</p>
-      </div>
-    )
-  }
-
+// Bagian member. Isinya ditulis tetap dari promo "Membership GreenBox" di ESB, tidak dibaca dari store,
+// supaya pengunjung dengan simpanan lama di browser juga melihat isi yang sama. Hanya tautan WhatsApp dari store.
+function MemberSection({ wa }: { wa: string }) {
   return (
     <section className="member" id="member">
       <Tex k="noise" o={0.36} />
       <Ghost style={{ left: -20, top: -20, fontSize: 260 }}>member</Ghost>
       <div className="wrap">
         <div className="head reveal">
-          <div><Eyebrow>Member</Eyebrow><h2 className="disp fx">Greenbox Key</h2></div>
-          <p className="sub">Daftar pakai nomor WhatsApp. Kasir mencatat tiap kunjunganmu, dan makin sering mampir, makin besar potongannya.</p>
+          <div><Eyebrow>Member</Eyebrow><h2 className="disp fx">Membership Greenbox</h2></div>
+          <p className="sub">Promo potongan untuk member Greenbox.</p>
         </div>
-        <div className="keys">
-          {tiers.map((t, i) => (
-            <article key={t.id} className={`card tier t${i % 3} reveal`}>
-              <div className="tier-top"><b className="lbl">TINGKAT {String(i + 1).padStart(2, '0')}</b><span className="chip">{t.min === 0 ? 'Sejak daftar' : `${t.min} kunjungan`}</span></div>
-              <h3 className="disp">{t.name}</h3>
-              <p>{t.perk}</p>
-              <div className="tier-key"><Key p={`${t.pct}%`} tone={TONES[i % 3]} s={1.15} /><small>potongan</small></div>
-            </article>
-          ))}
-        </div>
-        <p className="mrule reveal"><Sq /><span>{st.memberRule}</span></p>
         <div className="mgrid">
-          <form className="card mcard reveal" onSubmit={register} noValidate>
-            <b className="lbl">DAFTAR</b>
-            <h3 className="disp">Ambil kuncimu</h3>
-            {first && <p className="mdesc">Isi nama dan nomor WhatsApp. Kamu langsung mulai di {first.name} dengan potongan {first.pct}%.</p>}
-            <div className="fld"><label htmlFor="mb-nama">Nama</label><input id="mb-nama" value={name} onChange={e => setName(e.target.value)} autoComplete="name" placeholder="Nama kamu" /></div>
-            <div className="fld"><label htmlFor="mb-wa">Nomor WhatsApp</label><input id="mb-wa" value={wa} onChange={e => setWa(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" /></div>
-            <button className="btn btn-green" type="submit">Daftar member<Arrow /></button>
-            <div className={`mmsg${msg ? (msg.ok ? ' ok' : ' err') : ''}`} role="status">{msg?.text}</div>
-            <p className="hand d">satu nomor, satu kunci</p>
-          </form>
-          <form className="card mcard mcheck reveal" onSubmit={check} noValidate>
-            <b className="lbl">CEK KUNCI</b>
-            <h3 className="disp">Sudah punya kunci?</h3>
-            <p className="mdesc">Masukkan nomor WhatsApp yang kamu daftarkan untuk melihat tingkat dan potonganmu.</p>
-            <div className="fld"><label htmlFor="mb-cek">Nomor WhatsApp</label><input id="mb-cek" value={checkWa} onChange={e => { setCheckWa(e.target.value); setAsked(null) }} inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" /></div>
-            <button className="btn btn-paper" type="submit"><Search />Cek kunci</button>
-            <div className="mout" role="status">{result}</div>
-          </form>
+          <article className="card tier t1 reveal">
+            <div className="tier-top"><b className="lbl">PROMO MEMBER</b><span className="chip">Sampai 21 September 2030</span></div>
+            <h3 className="disp">Potongan member</h3>
+            <div className="tier-key"><Key p="Rp 5.000" s={1.5} /></div>
+            <ul className="mfacts">
+              <li><Sq /><span>Minimum belanja Rp 1.000</span></li>
+              <li><Sq /><span>Berlaku 21 September 2026 sampai 21 September 2030</span></li>
+            </ul>
+          </article>
+          <div className="card mcard mcheck reveal">
+            <b className="lbl">MAU JADI MEMBER?</b>
+            <h3 className="disp">Tanya langsung</h3>
+            <p className="mdesc">Tanya cara daftar dan ketentuan lengkapnya ke kasir atau lewat WhatsApp.</p>
+            <a className="btn btn-green" href={wa}><Wa />Tanya lewat WhatsApp</a>
+          </div>
         </div>
       </div>
     </section>
@@ -429,7 +360,7 @@ function Home() {
       </div>
     </section>
 
-    <MemberSection st={st} />
+    <MemberSection wa={info.wa} />
 
     <section className="cta">
       <Tex k="noise" o={0.6} />

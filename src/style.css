@@ -601,63 +601,30 @@ footer .links { display: flex; gap: 28px; font-size: 15px; color: #B9BCB4 }
 @media (min-width: 1341px) { .grid4.few { width: calc((100% - 72px) / 4 * var(--n) + 24px * (var(--n) - 1)) } }
 .key.butter b { background: linear-gradient(160deg, #FFF39A, var(--butter) 60%); border-color: var(--butter-lo); color: var(--ink) }
 
-/* member: Greenbox Key */
+/* member: promo Membership GreenBox */
 .member { padding: 110px 0 120px; background: var(--paper2) }
 .member h2.disp { margin-top: 16px; font-size: 68px }
 .member .head .sub { width: 460px; font-size: 19px; line-height: 1.55 }
-.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 40px }
-.tier { display: flex; flex-direction: column; min-height: 300px; padding: 22px 24px 26px }
-.tier.t0 { margin-top: 28px }
-.tier.t1 { margin-top: 14px; background: linear-gradient(180deg, #F7FCF4, #DDF3D8); border-bottom-color: #A9D8A4 }
-.tier.t2 { color: var(--paper2); background: radial-gradient(circle at 15% 0%, #3A3D35, var(--ink) 60%); border-bottom-color: #111210; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), 0 22px 34px -18px rgba(39, 41, 36, .55) }
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; align-items: stretch }
+.tier { display: flex; flex-direction: column; padding: 26px 28px 30px; background: linear-gradient(180deg, #F7FCF4, #DDF3D8); border-bottom-color: #A9D8A4 }
 .tier:hover { transform: translateY(-6px) }
 .tier-top { display: flex; align-items: center; justify-content: space-between; gap: 10px }
-.tier.t2 .lbl { color: #B9BCB4 }
 .tier h3 { margin-top: 22px; font-size: 30px }
-.tier p { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--muted) }
-.tier.t1 p { color: #3F4A3C }
-.tier.t2 p { color: #C3C6BE }
-.tier-key { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 24px }
-.tier-key small { font-weight: 700; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted) }
-.tier.t2 .tier-key small { color: #B9BCB4 }
-.tier.t1 .tier-key small { color: #3F4A3C }
-.mrule { display: flex; align-items: flex-start; gap: 12px; margin-top: 30px; padding: 16px 20px; border-radius: 10px; background: #fff; border: 1.5px dashed #B9BDB3; font-size: 16px; line-height: 1.5 }
-.mrule .sq { margin-top: 5px }
-.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; align-items: start }
-.mcard { padding: 30px 32px 34px }
+.tier-key { display: flex; align-items: center; margin-top: 22px }
+.mfacts { display: grid; gap: 12px; margin-top: auto; padding-top: 28px; list-style: none }
+.mfacts li { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; line-height: 1.5; color: #3F4A3C }
+.mfacts .sq { margin-top: 5px }
+.mcard { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 30px 32px 34px }
 .mcard h3 { margin-top: 10px; font-size: 28px }
 .mdesc { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--muted) }
-.fld { margin-top: 18px }
-.fld label { display: block; margin-bottom: 8px; font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase }
-.fld input { width: 100%; height: 54px; padding: 0 16px; border: 0; border-bottom: 3px solid var(--line); border-radius: 10px; background: #fff; font: 600 16px 'Bricolage Grotesque', system-ui, sans-serif; color: var(--ink); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .14) }
-.fld input::placeholder { color: #8A8D85 }
-.fld input:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px }
-.mcard .btn { margin-top: 22px }
-.mmsg { min-height: 24px; margin-top: 16px; font-weight: 600; font-size: 15px; line-height: 1.5 }
-.mmsg.ok { color: #0F6E0C }
-.mmsg.err { color: #B3261E }
-.mcard > .hand { margin-top: 8px; font-size: 26px; color: var(--green-lo); transform: rotate(-2deg); transform-origin: left }
+.mcard .mdesc { margin-bottom: 22px }
 .mcheck { color: var(--paper2); background: radial-gradient(circle at 15% 0%, #3A3D35, var(--ink) 60%); border-bottom-color: #111210; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), 0 22px 34px -18px rgba(39, 41, 36, .55) }
 .mcheck .lbl, .mcheck .mdesc { color: #C3C6BE }
-.mout { margin-top: 16px }
-.mnote { margin-top: 4px; font-size: 15px; font-weight: 600; line-height: 1.5; color: #E6E8E2 }
-.mres { padding: 18px 18px 20px; border-radius: 10px; background: #2F312B; box-shadow: inset 0 10px 18px rgba(0, 0, 0, .35), inset 0 -2px 0 rgba(255, 255, 255, .06) }
-.mres .lbl { color: #B9BCB4 }
-.mres h4 { margin-top: 8px; font-size: 22px; color: var(--paper2) }
-.mstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px }
-.mstats > div { padding: 10px 12px; border-radius: 8px; background: #3A3D35; border-bottom: 3px solid #1B1C18 }
-.mstats small { display: block; font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #B9BCB4 }
-.mstats b { display: block; margin-top: 4px; font-family: 'Unbounded'; font-weight: 700; font-size: 15px; color: var(--butter) }
-.mres .mnote { margin-top: 14px }
-.mbar { height: 22px; margin-top: 16px; padding: 4px; border-radius: 8px; background: #1B1C18; box-shadow: inset 0 4px 8px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .1) }
-.mbar i { display: block; height: 100%; border-radius: 5px; transform-origin: left; background: linear-gradient(180deg, var(--green-hi), var(--green)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5); animation: grow 1s var(--ease) both }
-@keyframes grow { from { transform: scaleX(0) } }
-.mnext { margin-top: 10px; font-size: 15px; line-height: 1.5; color: #D5D8D0 }
-.mnext b { color: var(--green-soft) }
 
 @media (max-width: 1000px) and (min-width: 761px) {
+  .member .head { display: block }
+  .member .head .sub { width: auto; margin-top: 14px }
   .mgrid { grid-template-columns: 1fr }
-  .tier.t0, .tier.t1 { margin-top: 0 }
 }
 @media (max-width: 760px) {
   .member { padding: 52px 0 56px }
@@ -665,20 +632,18 @@ footer .links { display: flex; gap: 28px; font-size: 15px; color: #B9BCB4 }
   .member h2.disp { margin-top: 12px; font-size: 34px }
   .member .head { display: block }
   .member .head .sub { width: auto; margin-top: 12px; font-size: 15px; line-height: 1.5 }
-  .keys { grid-template-columns: 1fr; gap: 12px; margin-top: 26px }
-  .tier, .tier.t0, .tier.t1 { margin-top: 0; min-height: 0; padding: 16px 16px 18px }
-  .tier h3 { margin-top: 12px; font-size: 22px }
-  .tier p { margin-top: 6px; font-size: 14px }
-  .tier-key { padding-top: 14px }
-  .mrule { margin-top: 18px; padding: 12px 14px; font-size: 14px }
-  .mgrid { grid-template-columns: 1fr; gap: 14px; margin-top: 14px }
+  .mgrid { grid-template-columns: 1fr; gap: 14px; margin-top: 26px }
+  .tier { padding: 18px 16px 20px }
+  .tier-top { flex-wrap: wrap; justify-content: flex-start; gap: 8px 12px }
+  .tier .lbl { white-space: nowrap }
+  .tier h3 { margin-top: 16px; font-size: 22px }
+  .tier-key { margin-top: 14px }
+  .mfacts { gap: 10px; padding-top: 18px }
+  .mfacts li { font-size: 14px }
   .mcard { padding: 20px 16px 22px }
   .mcard h3 { font-size: 22px }
   .mdesc { font-size: 14px }
-  .fld { margin-top: 14px }
-  .mcard .btn { width: 100%; height: 54px; margin-top: 18px; font-size: 14px }
-  .mstats b { font-size: 13px }
-  .mstats > div { padding: 8px 8px }
+  .mcard .btn { width: 100%; height: 54px; font-size: 14px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
