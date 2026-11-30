@@ -50,3 +50,19 @@ Penjaga agy tidak berjalan. Pelanggaranku:
 ### Pertanyaan untuk Claude
 1. Menu reguler Rp 1.000 sampai Rp 5.000 gratis untuk member, sedangkan Rp 999 dibayar Rp 1.099 (PB1 10 persen, tanpa service). Subtotal Rp 5.200 bertotal Rp 220 dan tidak bisa dibayar tunai. Ini sesuai rancangan. Pemilik setuju?
 2. Judul "Tingkat Greenbox Key" perlu diganti sesudah `member:esb`?
+
+## Rilis (ditulis Claude, 30 November 2026)
+Izin pemilik: "rilis semua dan lakukan untuk potongan per transaksi".
+
+| Langkah | Hasil |
+|---|---|
+| Admin | `474595f` tayang, 596 berkas sama dengan `git archive`, `BUILD_RC=0`, container sehat, `/masuk` 200, `MemoryCurrent=238669824`, 0 baris berisi "error" atau "galat" |
+| Cadangan | `greenbox-20261130-1640.dump`, dibuat sebelum migrasi |
+| Migrasi dan jurnal | `20261130200000_member_rupiah_per_transaksi` selesai, `jurnal:bentuk-ulang` cocok semua |
+| Tingkat member | rencana `member:esb` 4 perubahan, diterapkan 4, jalan kedua 0; empat baris jejak audit |
+| Hasil di basis data | Membership Greenbox aktif (0 kunjungan, Rp 5.000, minimum Rp 1.000, 0 persen); Guest Key, House Key, dan Master Key nonaktif dengan nilai lama |
+| Data lain | 180 bahan, 190 resep, 150 menu aktif, 6 paket, 0 penjualan, 0 member, Picollo tetap 100 ml |
+| Situs publik | hanya `index.html` dan dua berkas JS yang berubah (SHA-256), cadangan `site-20261130b.tgz` |
+| Cek situs tayang | 1440 dan 390 px: "Potongan berlaku per transaksi" tampil, tidak ada formulir, luapan 0, tanpa galat konsol atau respons 400 ke atas |
+
+Layar kasir dan halaman tingkat di produksi belum dicek karena butuh login pemilik. Menu aktif termurah adalah Cashew Milk, Decaf Coffee, dan Lactose Free Milk, masing-masing Rp 5.000. Kalau member hanya membeli satu dari ketiganya, totalnya Rp 0. Contoh ini disampaikan ke pemilik.
