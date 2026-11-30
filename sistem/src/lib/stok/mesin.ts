@@ -33,6 +33,9 @@ export type OpsiGerak = {
   izinkanMinus?: boolean
   // Barang masuk ini harga beli: product.last_cost diperbarui dengan harga satuannya.
   hargaBeli?: boolean
+  // Hanya gerak balik (pembatalan opname saldo awal, KONTRAK 11 butir 182): saldo yang kembali 0 melupakan harga
+  // rata-ratanya, supaya harga salah dari opname yang batal tidak dipakai lagi.
+  lupakanRata?: boolean
 }
 
 export type HasilGerak = {
@@ -182,6 +185,7 @@ async function terapkan(tx: Tx, dok: DokumenAsal, langkah: Langkah[], opsi: Opsi
     // Gerak balik: harga rata-rata dihitung ulang dari saldo sesudahnya (RANCANGAN 2.3 butir 3), termasuk saldo minus
     // yang nilainya minus, supaya pembatalan pembelian penutup minus mengembalikan harga lama.
     if (balik && (qtyBaru.gt(0) || (qtyBaru.isNeg() && saldoNilai < 0n))) rataBaru = keHarga(new Desimal(saldoNilai.toString()).div(qtyBaru))
+    if (balik && opsi.lupakanRata && qtyBaru.isZero()) rataBaru = NOL
     const [baris] = await tx.$queryRaw<{ id: number }[]>`
       INSERT INTO stock_ledger (product_id, location_id, at, date, qty, unit_cost, value, revalue, balance_qty, avg_cost_after, balance_value, doc_type, doc_id, doc_no, line_id, is_reversal, created_by)
       VALUES (${l.productId}, ${l.locationId}, now(), ${dok.tanggal.toISOString().slice(0, 10)}::date, ${q.toFixed(3)}::numeric, ${harga.toFixed(4)}::numeric, ${nilai + koreksi}, ${koreksi}, ${qtyBaru.toFixed(3)}::numeric,
@@ -214,7 +218,7 @@ async function terapkan(tx: Tx, dok: DokumenAsal, langkah: Langkah[], opsi: Opsi
   for (const id of idProduk.sort((a, b) => a - b)) {
     const beli = hargaBeliBaru.get(id)
     await tx.$executeRaw`UPDATE product SET
-        avg_cost = COALESCE((SELECT round(sum(value)::numeric / sum(qty), 4) FROM stock_balance WHERE product_id = ${id} HAVING sum(qty) > 0), avg_cost),
+        avg_cost = COALESCE((SELECT round(sum(value)::numeric / sum(qty), 4) FROM stock_balance WHERE product_id = ${id} HAVING sum(qty) > 0), ${balik && opsi.lupakanRata ? 0 : null}::numeric, avg_cost),
         last_cost = COALESCE(${beli ? beli.toFixed(4) : null}::numeric, last_cost)
       WHERE id = ${id}`
   }

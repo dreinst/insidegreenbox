@@ -12,5 +12,8 @@
 {"id": "11", "daftar": ["11", "WIP PUTAR A", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
 {"id": "12", "daftar": ["12", "WIP PUTAR B", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
 {"id": "13", "daftar": ["13", "WIP TANPA RESEP", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
-{"id": "14", "daftar": ["14", "WIP JADI", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]}
+{"id": "14", "daftar": ["14", "WIP JADI", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "15", "daftar": ["15", "WIP ASIN", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "16", "daftar": ["16", "WIP HAMBAR", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]},
+{"id": "17", "daftar": ["17", "WIP KOSONG", "", "", "WIP", "", "", "Active", ""], "form": {"MsProductForm[flagActive]": "1"}, "satuan": [["GR", "1", "", "", "", "", "", "", "tidak", "ya", "tidak", "tidak", "Active"]]}
 ]}

@@ -5,11 +5,13 @@ import { after, before, describe, test } from 'node:test'
 import { GalatAturan, GalatIzin } from '../src/lib/aksi'
 import { buatKlien, type Db } from '../src/lib/db'
 import type { Pengguna } from '../src/lib/izin-inti'
+import { terapkanHarga } from '../src/lib/impor-esb/harga-awal'
 import { pilihanAlasan } from '../src/lib/stok/alasan'
 import { KODE_SALDO_AWAL, isiBawaanStok } from '../src/lib/stok/bawaan'
 import { hariIni } from '../src/lib/stok/dokumen'
 import { tambahLokasi } from '../src/lib/stok/lokasi'
 import { catatGerak, periksaRantai, periksaSaldo } from '../src/lib/stok/mesin'
+import { hppResep } from '../src/lib/produksi/resep'
 import { buatOpname, muatOpname, simpanHitungan, ubahStatusOpname } from '../src/lib/stok/opname'
 import { buatPenyesuaian, tambahBarisPenyesuaian, ubahStatusPenyesuaian } from '../src/lib/stok/penyesuaian'
 import { buatAktor, k, siapkanDbUji } from './db-uji'
@@ -23,6 +25,7 @@ let kategori: number
 let saldoAwal: number
 let rusak: number
 let kopi: number
+let gudang: number
 let gula: number
 const tanpaHarga: number[] = []
 const tgl = () => hariIni().toISOString().slice(0, 10)
@@ -33,6 +36,7 @@ before(async () => {
   owner = await buatAktor(db, 'owner', 'owner1')
   admin = await buatAktor(db, 'admin', 'admin1')
   saldoAwal = (await db.stockReason.findUniqueOrThrow({ where: { code: KODE_SALDO_AWAL } })).id
+  gudang = (await db.location.findUniqueOrThrow({ where: { code: 'HO' } })).id
   rusak = (await db.stockReason.findFirstOrThrow({ where: { name: 'Rusak' } })).id
   const baseUnitId = (await db.unit.findUniqueOrThrow({ where: { name: 'gram' } })).id
   kategori = (await db.productCategory.create({ data: { name: 'Bahan karangan', kind: 'bahan' } })).id
@@ -175,6 +179,165 @@ describe('posting opname saldo awal', () => {
     await status(satu, 'posting')
     assert.deepEqual(await saldo(l), [[kopi, '10', 1505n], [tanpaHarga[0], '3', 21n]])
     await db.product.update({ where: { id: tanpaHarga[0] }, data: { lastCost: 0 } })
+  })
+})
+
+// CSV harga:awal untuk satu produk bersatuan gram.
+const csvHarga = async (id: number, harga: string) => {
+  const p = await db.product.findUniqueOrThrow({ where: { id } })
+  return `kode,satuan_dasar,harga_usulan,harga_manual,sumber\n${p.code},gram,,${harga},`
+}
+let urutProduk = 0
+async function produkBaru(lastCost: number) {
+  const baseUnitId = (await db.unit.findUniqueOrThrow({ where: { name: 'gram' } })).id
+  const code = `BARU${++urutProduk}`
+  return (await db.product.create({ data: { code, name: `Produk ${code}`, kind: 'bahan', baseUnitId, categoryId: kategori, lastCost } })).id
+}
+// Barang keluar seperti penjualan, di lokasi yang mengizinkan stok minus. Mengembalikan nilai keluar (HPP).
+const keluar = (productId: number, locationId: number, qty: number) =>
+  db.$transaction(async (tx) => -(await catatGerak(tx, { docType: 'uji_jual', docId: productId, docNo: 'UJI', tanggal: hariIni(), oleh: null }, [{ productId, locationId, qty: -qty }], { izinkanMinus: true }))[0].nilai)
+
+describe('memperbaiki harga sesudah opname saldo awal dibatalkan', () => {
+  test('harga salah, batal, perbaiki lewat harga:awal, hitung ulang: stok, jurnal, dan HPP memakai harga baru', async () => {
+    const [l, p] = [await lokasiBaru(), await produkBaru(100)]
+    const salah = await siap(l, [[p, '10']])
+    await status(salah, 'posting')
+    assert.deepEqual(await saldo(l), [[p, '10', 1000n]])
+    // Selama masih berlaku, harganya tidak bisa diubah.
+    assert.equal((await terapkanHarga(db, await csvHarga(p, '7'))).dilewati.length, 1)
+    await batal(salah)
+    const h = await terapkanHarga(db, await csvHarga(p, '7'))
+    assert.deepEqual([h.ubah.length, h.dilewati.length], [1, 0])
+
+    const ulang = await siap(l, [[p, '10']])
+    await status(ulang, 'posting')
+    assert.deepEqual(await saldo(l), [[p, '10', 70n]])
+    assert.deepEqual(await jurnal(ulang), [{ persediaan: 70n, saldo_awal: -70n }])
+    assert.equal((await baris(ulang, p)).unitCost.toString(), '7')
+    assert.equal(await keluar(p, l, 4), 28n)
+    // Sesudah ada gerak lain, produk dilewati lagi walau opname-nya tidak bisa diulang.
+    const lagi = await terapkanHarga(db, await csvHarga(p, '9'))
+    assert.deepEqual([lagi.ubah.length, lagi.dilewati.length], [0, 1])
+  })
+
+  test('produk yang tidak dihitung ulang tidak membawa harga rata-rata opname yang batal', async () => {
+    const [l, p] = [await lokasiBaru(), await produkBaru(100)]
+    const salah = await siap(l, [[p, '10']])
+    await status(salah, 'posting')
+    await batal(salah)
+    const s = await db.stockBalance.findUniqueOrThrow({ where: { productId_locationId: { productId: p, locationId: l } } })
+    assert.deepEqual([s.qty.toString(), s.value, s.avgCost.toString()], ['0', 0n, '0'])
+    assert.equal((await db.product.findUniqueOrThrow({ where: { id: p } })).avgCost.toString(), '0')
+    await terapkanHarga(db, await csvHarga(p, '7'))
+    // HPP di layar resep (tanpa lokasi) dan HPP penjualan sama-sama memakai harga baru.
+    const hpp = await hppResep(db, [{ id: 1, outputQty: 1, extraCost: 0n, bomLines: [{ productId: p, qty: 2 }] }], null)
+    assert.equal(hpp.get(1)!.total, 14n)
+    assert.equal(await keluar(p, l, 2), 14n)
+  })
+
+  test('saldo lokasi lain tetap dipakai, dan pembatalan dokumen biasa tetap menyimpan rata-ratanya', async () => {
+    const [l, lain, p] = [await lokasiBaru(), await lokasiBaru(), await produkBaru(100)]
+    const a = await siap(l, [[p, '10']])
+    await status(a, 'posting')
+    await status(await siap(lain, [[p, '5']]), 'posting')
+    await batal(a)
+    assert.equal((await db.product.findUniqueOrThrow({ where: { id: p } })).avgCost.toString(), '100')
+    // Lokasi lain masih berlaku, jadi harga produk ini tetap terkunci.
+    assert.equal((await terapkanHarga(db, await csvHarga(p, '7'))).dilewati.length, 1)
+
+    const [l2, p2] = [await lokasiBaru(), await produkBaru(50)]
+    const d = await buatPenyesuaian(db, k(owner), owner, { locationId: String(l2), date: tgl() })
+    await tambahBarisPenyesuaian(db, k(owner), owner, d.id, { productId: String(p2), reasonId: String(rusak), direction: 'tambah', qty: '3' })
+    await ubahStatusPenyesuaian(db, k(owner), owner, d.id, 'ajukan')
+    await ubahStatusPenyesuaian(db, k(owner), owner, d.id, 'posting')
+    await ubahStatusPenyesuaian(db, k(owner), owner, d.id, 'batal', { alasan: 'Salah catat' })
+    assert.equal((await db.stockBalance.findUniqueOrThrow({ where: { productId_locationId: { productId: p2, locationId: l2 } } })).avgCost.toString(), '50')
+    assert.equal((await terapkanHarga(db, await csvHarga(p2, '7'))).dilewati.length, 1)
+  })
+
+  test('last_cost 0 menolak posting walau produk punya harga rata-rata gabungan', async () => {
+    const [l, p] = [await lokasiBaru(), await produkBaru(0)]
+    await db.$transaction((tx) => catatGerak(tx, { docType: 'uji', docId: p, docNo: 'UJI', tanggal: hariIni(), oleh: null }, [{ productId: p, locationId: gudang, qty: 1, hargaSatuan: 80 }]))
+    const d = await siap(l, [[p, '1']])
+    await galat(() => status(d, 'posting'), /^1 produk .*belum punya harga pokok/)
+  })
+})
+
+describe('harga:awal bersamaan dengan posting', () => {
+  // Menahan satu transaksi sampai dilepas, untuk mengatur urutan dua transaksi.
+  function penahan() {
+    let lepas = () => {}
+    const tahan = new Promise<void>((r) => (lepas = r))
+    return { tahan, lepas: () => lepas() }
+  }
+  const menunggu = (p: Promise<unknown>) => Promise.race([p.then(() => 'selesai', () => 'selesai'), new Promise((r) => setTimeout(() => r('menunggu'), 400))])
+
+  test('posting menunggu harga yang sedang diganti lalu memakai harga baru', async () => {
+    const db1 = buatKlien(url)
+    try {
+      const [l, p] = [await lokasiBaru(), await produkBaru(100)]
+      const d = await siap(l, [[p, '10']])
+      const t = penahan()
+      const m = penahan()
+      const harga = db1.$transaction(async (tx) => {
+        // Sama dengan terapkanHarga, tetapi ditahan sebelum selesai.
+        await tx.$executeRaw`LOCK TABLE stock_ledger IN SHARE ROW EXCLUSIVE MODE`
+        await tx.product.update({ where: { id: p }, data: { lastCost: 7 } })
+        m.lepas()
+        await t.tahan
+      })
+      await m.tahan
+      const posting = status(d, 'posting')
+      assert.equal(await menunggu(posting), 'menunggu')
+      t.lepas()
+      await harga
+      await posting
+      assert.deepEqual(await saldo(l), [[p, '10', 70n]])
+    } finally {
+      await db1.$disconnect()
+    }
+  })
+
+  test('harga:awal menunggu gerak yang belum selesai lalu melewati produknya', async () => {
+    const db1 = buatKlien(url)
+    try {
+      const [l, p] = [await lokasiBaru(), await produkBaru(100)]
+      const t = penahan()
+      const m = penahan()
+      const lain = db1.$transaction(async (tx) => {
+        await catatGerak(tx, { docType: 'uji', docId: p, docNo: 'UJI', tanggal: hariIni(), oleh: null }, [{ productId: p, locationId: l, qty: 1 }])
+        m.lepas()
+        await t.tahan
+      })
+      await m.tahan
+      const harga = terapkanHarga(db, await csvHarga(p, '7'))
+      assert.equal(await menunggu(harga), 'menunggu')
+      t.lepas()
+      await lain
+      const h = await harga
+      assert.deepEqual([h.ubah.length, h.dilewati.length], [0, 1])
+      assert.equal((await db.product.findUniqueOrThrow({ where: { id: p } })).lastCost.toString(), '100')
+    } finally {
+      await db1.$disconnect()
+    }
+  })
+
+  test('siapa pun yang lebih dulu, nilai stok selalu sama dengan last_cost yang tersimpan', async () => {
+    const [db1, db2] = [buatKlien(url), buatKlien(url)]
+    try {
+      for (let putaran = 0; putaran < 12; putaran++) {
+        const [l, p] = [await lokasiBaru(), await produkBaru(100)]
+        const d = await siap(l, [[p, '10']])
+        const csv = await csvHarga(p, '7')
+        const jeda = (ms: number) => new Promise((r) => setTimeout(r, ms))
+        const [, h] = await Promise.all([jeda(putaran % 3).then(() => ubahStatusOpname(db1, k(owner), owner, d, 'posting')), jeda((putaran * 2) % 5).then(() => terapkanHarga(db2, csv))])
+        const harga = (await db.product.findUniqueOrThrow({ where: { id: p } })).lastCost
+        assert.equal(harga.toString(), h.ubah.length ? '7' : '100')
+        assert.deepEqual(await saldo(l), [[p, '10', BigInt(harga.times(10).toFixed(0))]])
+      }
+    } finally {
+      await Promise.all([db1.$disconnect(), db2.$disconnect()])
+    }
   })
 })
 

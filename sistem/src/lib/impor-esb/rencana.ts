@@ -122,7 +122,7 @@ export type Rencana = {
 // ===== Penyusun =====
 
 // Satuan dasar dan faktor satuan sebuah produk ESB. Null bila tabel satuannya kosong atau tidak punya satuan dasar.
-export function satuanDasarEsb(p: ProdukEsb) {
+function satuanDasarEsb(p: ProdukEsb) {
   const dasar = p.satuan.filter((s) => s.dasar)
   return dasar.length === 1 ? dasar[0].nama : null
 }
@@ -139,7 +139,7 @@ export function pencocokProduk<T extends { code: string; name: string }>(produk:
 }
 
 // Produk yang bisa dipakai resep: nama produk sistem, satuan dasarnya, dan data ESB-nya. Kuncinya kunciNama nama ESB.
-export type ProdukPakai = { nama: string; satuanDasar: string; esb: ProdukEsb }
+type ProdukPakai = { nama: string; satuanDasar: string; esb: ProdukEsb }
 
 // Qty bahan dalam satuan dasar ESB produk itu, 3 desimal. Null bila satuannya tidak ada di tabel satuan produk.
 function qtyDasar(bahan: { esb: ProdukEsb }, satuanTeks: string, qty: Desimal) {
@@ -449,7 +449,7 @@ export function susunRencana(data: DataEsb, k: Keadaan): Rencana {
   }
 }
 
-export function susunResep(f: FormulaEsb, produkPakai: Map<string, ProdukPakai>, produkGagal: Map<string, string>): ResepBaru | { alasan: string } {
+function susunResep(f: FormulaEsb, produkPakai: Map<string, ProdukPakai>, produkGagal: Map<string, string>): ResepBaru | { alasan: string } {
   const kind = f.tipe === 'Menu' ? 'menu' : f.tipe === 'Assembly' ? 'assembly' : null
   if (!kind) return { alasan: `tipe ${f.tipe} tidak didukung` }
   if (!f.baris.length) return { alasan: 'tanpa baris bahan' }

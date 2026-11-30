@@ -26,6 +26,7 @@ import {
   type KepalaDok,
   type SaringDok,
 } from './dokumen'
+import { produkBergerak } from './gerak-berlaku'
 import { catatGerak } from './mesin'
 
 const JENIS = 'stock_opname' as const
@@ -51,18 +52,15 @@ export const skemaKepalaOpname = z.object({
     .transform((v) => v === 'on'),
 })
 
-// Lokasi opname saldo awal harus belum punya gerak stok. Gerak opname saldo awal yang sudah Batal (beserta gerak
-// baliknya) tidak dihitung, supaya hitungan bisa diulang. Baris lokasi dikunci dulu sampai transaksi selesai: mesin
-// stok mengambil kunci berbagi di baris yang sama sebelum menulis gerak, jadi gerak yang sedang berjalan ditunggu dan
-// gerak atau opname saldo awal lain di lokasi ini menunggu giliran.
+// Lokasi opname saldo awal harus belum punya gerak yang masih berlaku (gerak-berlaku.ts). Baris lokasi dikunci dulu
+// sampai transaksi selesai: mesin stok mengambil kunci berbagi di baris yang sama sebelum menulis gerak, jadi gerak yang
+// sedang berjalan ditunggu dan gerak atau opname saldo awal lain di lokasi ini menunggu giliran. Kunci tulis
+// stock_ledger diambil sebelum last_cost dibaca, supaya harga:awal (yang mengunci tabel itu dari penulisan) selesai
+// dulu atau menunggu sampai gerak opname ini tersimpan. Dokumen biasa tidak menunggu kunci ini.
 async function pastikanBelumBergerak(tx: Tx, locationId: number) {
   await tx.$executeRaw`SELECT id FROM location WHERE id = ${locationId} FOR UPDATE`
-  const [r] = await tx.$queryRaw<{ ada: boolean }[]>`
-    SELECT EXISTS (
-      SELECT 1 FROM stock_ledger g WHERE g.location_id = ${locationId}
-        AND NOT EXISTS (SELECT 1 FROM stock_opname o WHERE g.doc_type = ${JENIS} AND o.id = g.doc_id AND o.is_opening AND o.status = 'Batal')
-    ) AS ada`
-  if (r.ada) throw new GalatAturan('Lokasi ini sudah punya gerak stok, jadi tidak bisa memakai opname saldo awal. Pakai opname biasa.', 'locationId')
+  await tx.$executeRaw`LOCK TABLE stock_ledger IN ROW EXCLUSIVE MODE`
+  if ((await produkBergerak(tx, locationId)).size) throw new GalatAturan('Lokasi ini sudah punya gerak stok, jadi tidak bisa memakai opname saldo awal. Pakai opname biasa.', 'locationId')
 }
 
 export async function buatOpname(db: Db, k: Konteks, aktor: Aktor, masukan: unknown) {
@@ -188,12 +186,10 @@ async function periksaBaris(tx: Tx, idDok: number, wajibAlasan: boolean) {
   return baris
 }
 
-// Opname saldo awal: setiap hitungan lebih dari 0 harus punya harga (rata-rata lokasi atau last_cost, sama dengan yang
-// dipakai mesin), lalu baris berselisih diberi alasan sistem Saldo awal supaya jurnalnya ke Ekuitas Saldo Awal.
-async function siapkanSaldoAwal(tx: Tx, d: KepalaOpname, baris: Awaited<ReturnType<typeof periksaBaris>>) {
-  const dihitung = baris.filter((b) => b.countedQty !== null && des(b.countedQty).gt(0))
-  const rata = new Map((await tx.stockBalance.findMany({ where: { locationId: d.locationId }, select: { productId: true, avgCost: true } })).map((s) => [s.productId, s.avgCost]))
-  const tanpaHarga = dihitung.filter((b) => !des(rata.get(b.productId) ?? 0).gt(0) && !des(b.product.lastCost).gt(0))
+// Opname saldo awal: setiap hitungan lebih dari 0 harus punya last_cost, karena harga itu yang dikirim ke mesin. Baris
+// berselisih diberi alasan sistem Saldo awal supaya jurnalnya ke Ekuitas Saldo Awal.
+async function siapkanSaldoAwal(tx: Tx, baris: Awaited<ReturnType<typeof periksaBaris>>) {
+  const tanpaHarga = baris.filter((b) => b.countedQty !== null && des(b.countedQty).gt(0) && !des(b.product.lastCost).gt(0))
   if (tanpaHarga.length) {
     const nama = tanpaHarga
       .slice(0, 5)
@@ -213,18 +209,19 @@ export const kaitOpname = (aktor: Aktor): KaitDok<KepalaOpname> => ({
   muat: (tx, idDok) => tx.stockOpname.findUnique({ where: { id: idDok } }),
   simpan: (tx, idDok, data) => tx.stockOpname.update({ where: { id: idDok }, data }),
   butuhSetuju: (tx) => aturanSetuju(tx, JENIS),
+  opsiBalik: (d) => (d.isOpening ? { lupakanRata: true } : {}),
   periksaAjukan: async (tx, d) => {
     await periksaBaris(tx, d.id, !d.isOpening && saklarNyala(aktor, 'stok.wajib_alasan'))
   },
   posting: async (tx, d, asal) => {
     if (d.isOpening) await pastikanBelumBergerak(tx, d.locationId)
     const baris = await periksaBaris(tx, d.id, !d.isOpening && saklarNyala(aktor, 'stok.wajib_alasan'))
-    if (d.isOpening) await siapkanSaldoAwal(tx, d, baris)
+    if (d.isOpening) await siapkanSaldoAwal(tx, baris)
     const gerak = baris.filter((b) => !selisihBaris(b).isZero())
     const hasil = await catatGerak(
       tx,
       asal,
-      gerak.map((b) => ({ productId: b.productId, locationId: d.locationId, qty: selisihBaris(b), lineId: b.id })),
+      gerak.map((b) => ({ productId: b.productId, locationId: d.locationId, qty: selisihBaris(b), lineId: b.id, hargaSatuan: d.isOpening ? b.product.lastCost : undefined })),
     )
     for (const h of hasil) await tx.stockOpnameLine.update({ where: { id: h.lineId! }, data: { unitCost: h.hargaSatuan } })
     const bersih = hasil.reduce((n, h) => n + h.nilai, 0n)

@@ -8,7 +8,8 @@ import { bacaAngka, Desimal } from '../stok/angka'
 
 export type SatuanProdukEsb = { nama: string; faktor: Desimal; dasar: boolean; beli: boolean; aktif: boolean }
 export type ProdukEsb = { idEsb: string; nama: string; kategori: string; subkategori: string; aktif: boolean; bisaDibeli: boolean; satuan: SatuanProdukEsb[] }
-export type BarisFormulaEsb = { bahan: string; satuan: string; qty: Desimal | null; qtyTeks: string }
+// biaya: Material BOM Cost Total baris itu, hanya dipakai harga awal (KONTRAK 11 butir 180). Null bila ESB menulis "-".
+export type BarisFormulaEsb = { bahan: string; satuan: string; qty: Desimal | null; qtyTeks: string; biaya: Desimal | null }
 export type FormulaEsb = { nama: string; tipe: string; produkHasil: string; satuanHasil: string; baris: BarisFormulaEsb[] }
 export type HargaMenuEsb = { dineIn: bigint | null; takeaway: bigint | null; esbOrder: bigint | null }
 export type MenuEsb = { idEsb: number; nama: string; kategori: string; kategoriDetail: string; aktif: boolean; resep: string | null; harga: HargaMenuEsb }
@@ -79,7 +80,7 @@ export function uraikanProduk(j: Mentah): ProdukEsb[] {
 
 // resep-bom.json: kolom #, Formula Name, Formula Code, Formula Type, Applied To Menu, Finished Product Name,
 // Finished Product Code, Finished Unit, BOM Cost Total, Notes, Material Product Name, Material Product Code,
-// Material Unit, Material Qty, Material BOM Cost Total. Biaya ESB tidak dibaca (harga pokok tidak diimpor).
+// Material Unit, Material Qty, Material BOM Cost Total. Impor master tidak memakai biayanya (harga pokok tidak diimpor).
 export function uraikanFormula(j: Tabel): FormulaEsb[] {
   const perNama = new Map<string, FormulaEsb>()
   for (const b of barisData(j)) {
@@ -87,7 +88,7 @@ export function uraikanFormula(j: Tabel): FormulaEsb[] {
     if (!nama) continue
     const f = perNama.get(nama) ?? { nama, tipe: teks(b[3]), produkHasil: isian(b[5]), satuanHasil: isian(b[7]), baris: [] }
     perNama.set(nama, f)
-    f.baris.push({ bahan: teks(b[10]), satuan: teks(b[12]), qty: bacaAngka(teks(b[13])), qtyTeks: teks(b[13]) })
+    f.baris.push({ bahan: teks(b[10]), satuan: teks(b[12]), qty: bacaAngka(teks(b[13])), qtyTeks: teks(b[13]), biaya: bacaAngka(isian(b[14])) })
   }
   return [...perNama.values()]
 }
