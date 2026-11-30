@@ -62,3 +62,72 @@ Semua pada `aa458cb`, kecuali yang disebut lain.
 | `ISI MANUAL` (24) | Bawang merah, Buah Jeruk Peras, Caramel Sauce, Chili Flakes, Choco Chips Cookies, Cup Paper 8oz, Gula Nipah, Kopi Nescafe Classic, Lid Paper 8oz, Paprika Powder, Parsley, Peach Syrup, Ritz Cheese, Spice Liquid, Susu, Tier 1 Single Origin, Tier 2 Single Origin, Tutu Sweet & Sour, V60 Paper Filter, WIP CHILI OIL, WIP CHOCO GANACHE, WIP COFFEE CREAM, WIP CRUMBLE PARFEIT, WIP Malt Soda |
 | `CEK` (5) | Bawang Putih Goreng, Chili Powder, Kemangi, Kubis Ungu, Sedotan Steril |
 | Di luar aturan (9): tanpa pembelian November, harga akhir di luar 0,67 sampai 1,5 kali harga 31 Oktober, di CSV tidak bertanda | Cookies Brown Butter Chocochip, WIP BAWANG PUTIH CHOP, WIP CARROT PINEAPPLE, WIP CP ORANGE, WIP CP SUNSET SOOTHER, WIP NASI PUTIH, WIP PAD KRA PAO, WIP PASTA SPAGHETTI, WIP TEA BASE |
+
+## Putaran 2
+
+Status: SELESAI | Tanggal: 30 November 2026 | Cabang: `ag/013-saldo-awal` | Commit terakhir: `375ff57` (sudah di-push: tidak)
+
+### Jawaban temuan audit putaran 1
+1. WIP dihitung dari resep dulu. Resepnya dari basis data supaya `--baca` tidak butuh salinan ESB, dan 43 resepnya sama dengan ESB.
+2. `biaya resep ESB` menjadi sumber terakhir dan pembanding. Angka 9 melewatkan produk yang punya pembelian November: Cuka Makan, Gelatin, Kecap Asin, Xanthan Gum. Totalnya memang 13.
+3. Posting memakai `last_cost`, dan `produkBergerak` dipakai bersama. `stock_ledger` dikunci sebelum harga dibaca atau ditulis; tanpa salah satu kuncinya 2 tes gagal.
+4. `harga_manual`, `--isi`, dan penolakan WIP basi diuji lewat skrip utuh dengan data karangan.
+5. Rekening memorial diperiksa saat baris ditambah, diajukan, dan diposting.
+
+### Masalah rancangan yang kutemukan
+- B8 belum cukup: produk yang tidak dihitung ulang masih memakai rata-rata salah di HPP (dibuktikan tes). Pembatalan opname saldo awal kini menghapusnya (`lupakanRata`), dokumen lain tetap.
+- Batas K13 meloloskan Coffe Parfait, Red Box, dan Panacotta, padahal modalnya kurang karena ada bahan tanpa harga.
+- SNS Base dan WIP CP ORANGE masih memakai nilai stok ESB. Isi Tutu Sweet & Sour dan Buah Jeruk Peras dulu.
+- Delapan usulan tanpa pembanding tidak bisa bertanda `CEK` (tabel).
+- Baris bank tanpa rekening dibaca rekonsiliasi semua rekening di akun itu. Buat rekening sebelum saldo awal bank.
+
+### Hasil kriteria terima
+K1, K2, K12: `375ff57`. K3, K4, K10: `e9178ac` (sesudahnya hanya tes). K5, K6, K13: `970ec34` (kode harga tidak berubah sesudahnya).
+
+| No | Hasil | Bukti |
+|---|---|---|
+| K1 | LULUS | `lint rc=0`; `tsc rc=0`; `The schema at prisma/schema.prisma is valid 🚀` |
+| K2 | LULUS | `ℹ tests 420` `ℹ pass 420` `ℹ fail 0` `ℹ cancelled 0`, `test rc=0`. Tes tugas ini 50: harga 24, opname 19, rekening memorial 7 |
+| K3 | LULUS | `build rc=0`, `✓ Generating static pages using 9 workers (130/130)` |
+| K4 | LULUS | `e2e_rc=0`, `GAGAL: 0`; kasir 177, master 164, laporan 160, stok 141, produksi 130, pembelian 167, akuntansi 140, kas 62, b2b 143, aset 128, lalu 22, 48, 72, 94, 70, 86; `Ringkasan saldo awal: 61 lulus, 0 gagal`; `Ringkasan: 912 lulus, 0 gagal`. Log `/tmp/ag013-e2e-p2.log` |
+| K5 | LULUS | `180 produk ditulis`, CSV v2 berizin `-rw-------`. `harga akhir November: 103`, `pembelian November: 11`, `saldo 31 Oktober: 5`, `biaya resep ESB: 1`, `dihitung dari resep: 38` (hasil produksi 0); `CEK: 34`; `ISI MANUAL: 22`. Jumlah 158 + 22 = 180. Faktor: `Kentang: 1 KG = 1000 gram`, `Lactose Free Milk: 1 LITER = 1000 mililiter`. Skrip Python terpisah dari berkas ESB: `resep assembly ESB 43 basis data 43 berbeda []`, `beda dengan hitungan mandiri: 0`, `angka <= 0: 0`. Hash CSV lama sama sebelum dan sesudahnya; menulis ke v2 lagi ditolak (`rc=1`), begitu juga `--isi` dari CSV lama |
+| Rincian `CEK` | | 34 produk: 16 WIP dari resep, 2 karena resep tidak lengkap. Pembanding yang jauh (bisa lebih dari satu): harga akhir 19, beli 0, 31 Oktober 21, biaya resep 11 |
+| K6 | LULUS | Jalan 1: `Harga berubah: 35 (2 diisi pertama kali, 33 diganti)`, `Harga sudah sama: 123`. Jalan 2: `Diterapkan: 0 perubahan.` `select`: `last_cost>0\|158\|avg_cost>0\|0\|ledger\|0`; `last_cost berbeda dari CSV: 0` |
+| K7 | LULUS | Bersih, langsung di Outlet, skrip dan kode sama dengan `e9178ac`: `58 lulus, 0 gagal` (`/tmp/ag013-bersih-p2.log`). Harga kopi sengaja salah (502,5): `{"1-1500":508566,"3-1100":-508566}`. Saat masih berlaku, 3 produk dilewati. Sesudah batal, `avg_cost` 0 dan `harga_manual` 50,25 diterapkan. Opname baru `{"1-1500":51291,"3-1100":-51291}`, saldo selisih persediaan 0, jual `hpp 1005` (20 x 50,25). Sesudah jual, kopi dilewati lagi. Rangkaian penuh: `select` `OP-2611-0003\|Batal` 508566 maju dan balik, `OP-2611-0004\|Diposting` 1-1500 debit 51291 dan 3-1100 kredit 51291, jual `hpp 1005` |
+| K9 | LULUS | Tanpa rekening sama sekali (bersih): `memorial: pilihan rekening tidak tampil`, Kas Besar +2.000.000, Bank Usaha +5.000.000, `Seimbang: aset Rp 7.070.280 ...`. Dengan rekening: akun salah ditolak di bawah kolomnya. Posisi Kas satu baris: masuk 3.000.000, keluar 650.000, akhir 2.350.000. Rekonsiliasi: `cash_transaction` dan `memorial` cocok dengan mutasi. `Seimbang: aset Rp 9.420.280 ...`. Di rangkaian penuh, pilihan rekening tampil dan boleh kosong |
+| K10 | LULUS | Uji klik: `Persediaan di buku Rp 7.729.720, nilai stok Rp 7.729.720: cocok.`, piutang dan hutang `cocok`, `rc=0`. Seperti putaran 1, jalan pertama membentuk 2 jurnal `selisih_kas` dari SQL `kasir.mjs`, dan jalan kedua tidak membentuk jurnal. Keduanya juga menulis `Belum dijurnal skrip ini: 2 dokumen menu_waste`. Dev: `Semua dokumen sudah punya jurnal.`, persediaan cocok |
+| K11 | LULUS | Potret di bawah; semua potret tiga lebar `tanpa luapan` |
+| K12 | LULUS | `30 files changed, 2432 insertions(+), 78 deletions(-)`; hanya satu migrasi baru; 7 commit `dreinst <asteinec@gmail.com>`; `co-authored: 0`; `butir 1 sampai 184 berurutan, tanpa ganda`; `temuan: 0`. Pencocokan data asli: pemasok 0 dari 30, path folder ekspor 0, harga bulat 3, nama umum Gula dan Garam, harga berpecahan 1 dari 329. Yang satu ini harga tes karangan sejak `bfaef94`, sebelum biaya resep dibaca, dan kebetulan sama |
+| K13 | LULUS dengan catatan | Modal memakai `last_cost` v2. 118 menu aktif beresep: 2 di bawah 8 persen, 6 di atas 55 persen, 5 punya bahan tanpa harga. 20 menu decaf 11,9 sampai 35,2 persen, Espresso Decaf 22,3 persen. Rincian di tabel K13 |
+
+| Menu K13 | Modal | Sebab |
+|---|---|---|
+| Choco Chips Cookies | 0,0% | produknya sendiri tanpa harga |
+| Napkin | 4,8% | WIP Malt Soda dan Peach Syrup tanpa harga |
+| Cookies Triple Choco, Choco Chedar Soft Sourdough, Spicy Smoke Beef Bread | 58,3%; 60,0%; 72,0% | satu produk yang dijual per porsi; harganya dari stok akhir ESB, tanpa pembelian November dan tanpa `CEK`. Belum diketahui apakah harganya benar |
+| Cookies Redvelvet | 81,2% | sama seperti di atas |
+| Cookies Brown Butter Chocochip | 90,9% | sama, tetapi bertanda `CEK` (31 Oktober dan biaya resep) |
+| Picollo Classic + Lactose Free | 9.211,4% | takaran 100 LITER di resep ESB, tidak diubah |
+| Di rentang wajar, tetapi ada bahan tanpa harga | Coffe Parfait 8,4%, Panacotta 22,1%, Red Box 22,8% | WIP COFFEE CREAM dan WIP CRUMBLE PARFEIT; Caramel Sauce dan WIP CRUMBLE PARFEIT; WIP Malt Soda |
+
+| Daftar untuk pemilik | Produk |
+|---|---|
+| Isi `harga_manual` (19) | Bawang merah, Buah Jeruk Peras, Caramel Sauce, Chili Flakes, Choco Chips Cookies, Cup Paper 8oz, Gula Nipah, Kopi Nescafe Classic, Lid Paper 8oz, Paprika Powder, Parsley, Peach Syrup, Ritz Cheese, Spice Liquid, Tier 1 Single Origin, Tier 2 Single Origin, Tutu Sweet & Sour, V60 Paper Filter, WIP Malt Soda |
+| Terhitung sendiri sesudah bahannya diisi (3) | WIP CHILI OIL (Paprika Powder, Chili Flakes), WIP COFFEE CREAM (Kopi Nescafe Classic), WIP CRUMBLE PARFEIT (Ritz Cheese) |
+| Cek, tanda `CEK` (34) | Bawang Putih Goreng, Chili Powder, Chocolate Compound, Cookies Brown Butter Chocochip, Cuka Makan, Gelatin, Gula Sorghum, Kecap Asin, Kemangi, Kubis Ungu, Minyak Wijen, Parmesan, Roti Tawar, Sedotan Steril, SNS Base, Tomat, WIP ACAR KUBIS, WIP BAWANG PUTIH CHOP, WIP CARROT PINEAPPLE, WIP CITRUS HONEY, WIP COFFEE SODA BASE, WIP COLD BREW BASE, WIP CP ORANGE, WIP CP SUNSET SOOTHER, WIP ESPRESSO DECAF, WIP MIX BERRIES SORBET, WIP NASI PUTIH, WIP OOLONG MILK TEA BASE, WIP PAD KRA PAO, WIP PASTA SPAGHETTI, WIP SOYU GLAZED, WIP TEA BASE, WIP WAFFLE, Xanthan Gum |
+| Cek, tanpa pembanding (8) | Susu, WIP ACAR TIMUN, WIP CHOCO GANACHE, WIP CITRUS OLEO, WIP CP LEMON LIME, WIP MIX SALAD, WIP NASI BLUEBAND, WIP NASI GORENG |
+
+### Potret yang dibuka
+- `ag-013/sistem/tests/potret/013-bersih-p2/`: `memorial-rekening-galat` dan `memorial-rekening-draf` (1440, 768, 390), `posisi-kas-rekening` (1440, 390), `memorial-kas-768`. Rapi; bilah di tengah efek potret penuh.
+
+### Penolakan penjaga
+- Tidak ada. Pelanggaranku: skrip K13 menulis harga asli ke `/tmp/ag013-modal.txt`, lalu menghapusnya di perintah yang sama. Harganya tidak tercetak. Satu penunggu dan satu perintah tes pindah ke latar karena batas waktu, tanpa proses ganda.
+
+### Belum dicek
+- Produksi, CSV yang disimpan ulang Excel atau Numbers, `--isi` dengan isian pemilik, dan potret lain (layar opname tidak berubah).
+- Swap tercatat 80 sampai 88 persen, di bawah batas.
+
+### Pertanyaan untuk Claude
+1. Kalau resep produksi berbeda dari dev, di mana `--susun ... --isi` dijalankan? `--baca` produksi bisa menolak CSV dev, sedangkan `--susun` butuh basis data itu dan salinan ESB.
+2. Perlukah peringatan untuk menu dengan bahan tanpa harga?
+3. Bisakah pemilik memastikan harga lima roti dan kukis di atas 55 persen?
