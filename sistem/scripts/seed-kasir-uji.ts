@@ -4,7 +4,7 @@
 // menu_category.code, KONTRAK 11 butir 8). Menu, paket, dan member uji dicari lewat nama atau nomor lalu diperbarui.
 import 'dotenv/config'
 import { buatKlien } from '../src/lib/db'
-import { TINGKAT_BAWAAN } from '../src/lib/impor-menu'
+import { isiTingkatBawaan, TINGKAT_BAWAAN } from '../src/lib/impor-menu'
 import { tingkatUntuk } from '../src/lib/member'
 import { pastikanLokasiBawaan } from '../src/lib/seed-inti'
 import { normalisasiWa } from '../src/lib/wa'
@@ -71,10 +71,7 @@ async function main() {
   }
 
   // Tingkat "Greenbox Key" bawaan bila belum ada, dengan aturan lewati yang sama dengan impor:menu.
-  for (const t of TINGKAT_BAWAAN) {
-    const ada = await db.memberTier.findFirst({ where: { OR: [{ name: { equals: t.name, mode: 'insensitive' } }, { minVisits: t.minVisits, active: true }] } })
-    if (!ada) await db.memberTier.create({ data: t })
-  }
+  await isiTingkatBawaan(db, TINGKAT_BAWAAN)
 
   // Member uji: 12 kunjungan, jadi House Key (potongan 10 persen) bila tingkat bawaan dipakai.
   const wa = normalisasiWa('0812-3456-7890')!

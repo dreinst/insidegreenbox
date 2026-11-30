@@ -89,5 +89,7 @@ jalan pilihan.mjs
 # Saldo awal hari pindah (KONTRAK 11 butir 180 sampai 184): harga awal, opname saldo awal, jual, dan kas awal; sebelum
 # klik.mjs yang mengunci login Admin.
 jalan saldo-awal.mjs
+# Potongan member rupiah per transaksi (KONTRAK 11 butir 185 sampai 191); sebelum klik.mjs yang mengunci login Admin.
+jalan member-transaksi.mjs
 jalan klik.mjs
 exit $HASIL

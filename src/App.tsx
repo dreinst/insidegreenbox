@@ -141,6 +141,7 @@ function MemberSection({ wa }: { wa: string }) {
             <h3 className="disp">Potongan member</h3>
             <div className="tier-key"><Key p="Rp 5.000" s={1.5} /></div>
             <ul className="mfacts">
+              <li><Sq /><span>Potongan berlaku per transaksi</span></li>
               <li><Sq /><span>Minimum belanja Rp 1.000</span></li>
               <li><Sq /><span>Berlaku 21 September 2026 sampai 21 September 2030</span></li>
             </ul>

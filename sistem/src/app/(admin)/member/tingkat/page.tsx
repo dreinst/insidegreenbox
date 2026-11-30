@@ -5,7 +5,7 @@ import { KepalaHalaman, Lencana } from '@/components/umum'
 import { db } from '@/lib/db'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
-import { daftarTingkat } from '@/lib/member'
+import { daftarTingkat, potonganTingkat, teksPotongan } from '@/lib/member'
 
 export const metadata: Metadata = { title: 'Tingkat Greenbox Key' }
 
@@ -57,8 +57,8 @@ export default async function DaftarTingkat({ searchParams }: { searchParams: Pr
                   <td data-label="Syarat kunjungan" className="angka">
                     {t.minVisits}
                   </td>
-                  <td data-label="Potongan" className="angka">
-                    {t.discountPct.toString().replace('.', ',')}%
+                  <td data-label="Potongan" className="angka potongan">
+                    {teksPotongan(potonganTingkat(t))}
                   </td>
                   <td data-label="Member" className="angka">
                     {t._count.members}

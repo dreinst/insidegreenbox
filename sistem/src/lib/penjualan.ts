@@ -8,7 +8,7 @@ import { GalatAturan } from './aksi'
 import { balikJurnalPenjualan, jurnalPenjualan } from './akuntansi/dokumen'
 import { catatAudit, type Konteks } from './audit'
 import type { Db, DbAtauTx } from './db'
-import { bagiBayar, hargaDenganPilihan, hitungKeranjang, namaPromo, periksaPilihan, rupiah, type JenisBaris } from './hitung-kasir'
+import { bagiBayar, hargaDenganPilihan, hitungKeranjang, labelPotonganMember, namaPromo, periksaPilihan, rupiah, TANPA_POTONGAN, type JenisBaris, type PotonganMember } from './hitung-kasir'
 import { isOwner, pastikanIzin, punyaIzin, saklarNyala, type Pengguna } from './izin-inti'
 import { setaraOwner } from './katalog'
 import { catatKunjungan, potonganMember, tingkatUntuk } from './member'
@@ -60,10 +60,10 @@ export const skemaJual = z
 const biayaDari = (b: { taxPct: Prisma.Decimal; servicePct: Prisma.Decimal }) => ({ pajak: Number(b.taxPct), service: Number(b.servicePct) })
 
 // Tingkat dan potongan member saat transaksi. Tingkat dihitung dari kunjungan dan tingkat yang aktif sekarang
-// (tingkatUntuk), lalu persennya lewat potonganMember, sumber aturan yang sama dengan halaman Member.
+// (tingkatUntuk), lalu potongannya (persen atau rupiah) lewat potonganMember, sumber aturan yang sama dengan halaman Member.
 async function potonganSaatIni(db: DbAtauTx, m: { active: boolean; discountOn: boolean; visits: number }) {
   const tier = await tingkatUntuk(db, m.visits)
-  return { tingkat: tier?.name ?? '', persen: potonganMember({ ...m, tier }) }
+  return { tingkat: tier?.name ?? '', ...potonganMember({ ...m, tier }) }
 }
 
 // Mencari member aktif lewat nomor WA. Nomor dinormalisasi ke format 62 dengan aturan modul member, jadi
@@ -128,12 +128,12 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
     const baris = await susunBaris(tx, d.baris)
 
     let member: { id: number; name: string } | null = null
-    let pctMember = 0
+    let potongan: PotonganMember = TANPA_POTONGAN
     if (d.memberId) {
       const m = await tx.member.findUnique({ where: { id: d.memberId } })
       if (!m || !m.active) throw new GalatAturan('Member tidak ditemukan atau sudah nonaktif. Cari ulang membernya.', 'member')
       member = { id: m.id, name: m.name }
-      pctMember = (await potonganSaatIni(tx, m)).persen
+      potongan = await potonganSaatIni(tx, m)
     }
 
     const biaya = biayaDari(lokasi.branch)
@@ -141,7 +141,7 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
     // Potongan member hanya untuk baris menu biasa; paket set tidak kena (admin lama, KONTRAK 11). Promo yang berlaku hari
     // ini dibaca ulang di sini dan tidak digabung dengan potongan member: yang lebih besar untuk pembeli dipakai (butir 160).
     const promo = await promoBerlaku(tx, sekarang)
-    const t = hitungKeranjang(baris.map((b) => ({ harga: Number(b.harga), qty: b.qty, jenis: b.jenis })), pctMember, biaya, promo)
+    const t = hitungKeranjang(baris.map((b) => ({ harga: Number(b.harga), qty: b.qty, jenis: b.jenis })), potongan, biaya, promo)
     // Harga, potongan member, pajak, atau service bisa berubah selama layar kasir terbuka. Total yang sudah disebut ke
     // pelanggan harus sama dengan yang disimpan (KONTRAK 11 butir 141).
     if (d.totalLayar !== undefined && d.totalLayar !== t.total) {
@@ -196,6 +196,8 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
         rounding: BigInt(bagi.pembulatan),
         hpp: 0n,
         memberPct: t.pctMember,
+        // Nilai potongan member yang dipakai, persen maupun rupiah per transaksi (KONTRAK 11 butir 187).
+        memberDisc: BigInt(t.discMember),
         promoId: t.promo?.id ?? null,
         promoName: t.promo?.nama ?? '',
         promoDisc: BigInt(t.discPromo),
@@ -237,6 +239,8 @@ export async function simpanPenjualan(db: Db, k: Konteks, aktor: Aktor, masukan:
         meja: d.mode === 'dinein' ? d.meja : null,
         member: member?.name ?? null,
         memberPct: t.pctMember,
+        memberDisc: t.discMember,
+        ...(t.discMember ? { potonganTingkat: labelPotonganMember(potongan) } : {}),
         sub: t.sub,
         disc: t.disc,
         net: t.net,

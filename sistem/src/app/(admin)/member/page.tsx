@@ -5,7 +5,7 @@ import { Halaman, KepalaHalaman, Lencana } from '@/components/umum'
 import { db } from '@/lib/db'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
-import { daftarMember, formatWa, potonganMember, type SaringMember } from '@/lib/member'
+import { daftarMember, formatWa, potonganMember, teksPotongan, type SaringMember } from '@/lib/member'
 
 export const metadata: Metadata = { title: 'Member' }
 
@@ -93,8 +93,9 @@ export default async function DaftarMember({ searchParams }: { searchParams: Pro
                   <td data-label="Kunjungan" className="angka">
                     {m.visits}
                   </td>
-                  <td data-label="Potongan" className="angka">
-                    {potonganMember(m) ? `${String(potonganMember(m)).replace('.', ',')}%` : m.discountOn ? '-' : 'Dimatikan'}
+                  <td data-label="Potongan" className="angka potongan">
+                    {/* Belanja minimum ada di rincian member, supaya kolom ini tetap pendek. */}
+                    {teksPotongan({ ...potonganMember(m), minBelanja: 0 }, m.discountOn ? '-' : 'Dimatikan')}
                   </td>
                   <td data-label="Status">
                     <Lencana aktif={m.active} />

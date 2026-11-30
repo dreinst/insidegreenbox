@@ -1,6 +1,6 @@
 // Isi struk penjualan (tahap 3B), dipakai rincian transaksi dan halaman cetak.
 import { urlFoto } from '@/lib/foto'
-import { namaPromo, rupiah } from '@/lib/hitung-kasir'
+import { labelPotonganStruk, namaPromo, rupiah } from '@/lib/hitung-kasir'
 import type { ambilPenjualan } from '@/lib/penjualan'
 import { MODE } from '@/lib/penjualan'
 import { formatWaktu } from '@/lib/waktu'
@@ -12,6 +12,8 @@ const persenTeks = (d: { toString(): string }) => `${Number(d.toString()).toLoca
 export function IsiStruk({ j }: { j: Jual }) {
   const cabang = j.shift.location.branch
   const kembali = j.salePayments.reduce((a, b) => a + Number(b.change), 0)
+  // Dasar potongan member: baris menu biasa, tanpa paket dan hadiah (KONTRAK 11 butir 186).
+  const subReguler = j.saleLines.reduce((a, l) => a + (l.menuSetId === null && !l.promoGift ? Number(l.price) * l.qty : 0), 0)
   // tahap 6A: logo, kepala, alamat, telepon, dan NPWP dari Profil Usaha, dibaca saat struk ditampilkan.
   const logo = urlFoto(cabang.receiptLogo)
   return (
@@ -85,8 +87,8 @@ export function IsiStruk({ j }: { j: Jual }) {
         ) : null}
         {j.disc - j.promoDisc > 0n ? (
           <div>
-            <dt>Potongan member {persenTeks(j.memberPct)}</dt>
-            <dd>-{rupiah(j.disc - j.promoDisc)}</dd>
+            <dt>Potongan member {labelPotonganStruk(Number(j.memberPct), Number(j.disc - j.promoDisc), subReguler)}</dt>
+            <dd className="uang">-{rupiah(j.disc - j.promoDisc)}</dd>
           </div>
         ) : null}
         {j.promoName && j.promoDisc === 0n ? (

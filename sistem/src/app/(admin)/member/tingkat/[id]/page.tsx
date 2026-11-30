@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { FormMaster, FormStatusMaster } from '@/components/form-master'
+import { FormStatusMaster, FormTingkat } from '@/components/form-master'
 import { PesanMaster } from '@/components/master'
 import { KepalaHalaman, Lencana } from '@/components/umum'
 import { db } from '@/lib/db'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
+import { potonganTingkat, teksPotongan } from '@/lib/member'
 import { statusTingkatAksi, ubahTingkatAksi } from '../../aksi'
-import { medanTingkat } from '../../medan'
+import { isianTingkat } from '../../medan'
 
 export const metadata: Metadata = { title: 'Tingkat Greenbox Key' }
 
@@ -21,7 +22,7 @@ export default async function RincianTingkat({ params, searchParams }: { params:
   const bolehUbah = punyaIzin(p.izin, 'menu.tingkat', 'U')
   return (
     <>
-      <KepalaHalaman judul={t.name} keterangan={`Syarat ${t.minVisits} kunjungan · potongan ${t.discountPct.toString().replace('.', ',')}% · ${t._count.members} member`} jejak={{ href: '/member/tingkat', label: 'Tingkat' }}>
+      <KepalaHalaman judul={t.name} keterangan={`Syarat ${t.minVisits} kunjungan · potongan ${teksPotongan(potonganTingkat(t))} · ${t._count.members} member`} jejak={{ href: '/member/tingkat', label: 'Tingkat' }}>
         <Lencana aktif={t.active} />
       </KepalaHalaman>
       <PesanMaster kode={pesan} />
@@ -29,7 +30,7 @@ export default async function RincianTingkat({ params, searchParams }: { params:
         <section className="kartu" aria-labelledby="j-data">
           <h2 id="j-data">Data tingkat</h2>
           {bolehUbah ? (
-            <FormMaster aksi={ubahTingkatAksi.bind(null, t.id)} medan={medanTingkat({ name: t.name, minVisits: String(t.minVisits), discountPct: t.discountPct.toString().replace('.', ','), perk: t.perk })} tombol="Simpan perubahan" />
+            <FormTingkat aksi={ubahTingkatAksi.bind(null, t.id)} awal={isianTingkat(t)} tombol="Simpan perubahan" />
           ) : (
             <dl className="rincian">
               <dt>Nama</dt>
@@ -37,7 +38,7 @@ export default async function RincianTingkat({ params, searchParams }: { params:
               <dt>Syarat kunjungan</dt>
               <dd>{t.minVisits}</dd>
               <dt>Potongan</dt>
-              <dd>{t.discountPct.toString().replace('.', ',')}%</dd>
+              <dd>{teksPotongan(potonganTingkat(t))}</dd>
               <dt>Keterangan</dt>
               <dd>{t.perk || '-'}</dd>
             </dl>

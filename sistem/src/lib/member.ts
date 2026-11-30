@@ -4,8 +4,9 @@ import { z } from 'zod'
 import { GalatAturan } from './aksi'
 import { catatAudit, selisih, type Konteks } from './audit'
 import type { Db, Tx } from './db'
+import { labelPotonganMember, rupiah, TANPA_POTONGAN, type PotonganMember } from './hitung-kasir'
 import { pastikanIzin, punyaIzin, type Pengguna } from './izin-inti'
-import { PER_HALAMAN, pesanUnik, sesuaiHalaman, skemaCentang, skemaPersen, skemaTeksOpsional, labelKolom } from './master'
+import { PER_HALAMAN, pesanUnik, sesuaiHalaman, skemaCentang, skemaPersen, skemaTeksOpsional, skemaUang, labelKolom } from './master'
 import { normalisasiWa } from './wa'
 
 // Normalisasi WA ada di wa.ts supaya layar kasir (klien) bisa memakainya tanpa ikut memuat modul server ini.
@@ -17,15 +18,76 @@ const TINGKAT = 'menu.tingkat'
 
 // ===== Tingkat =====
 
-export const skemaTingkat = z.object({
+const dasarTingkat = {
   name: z.string().trim().min(2, 'Nama tingkat minimal 2 huruf.').max(40, 'Nama tingkat paling panjang 40 huruf.'),
   minVisits: z
     .string()
     .trim()
     .regex(/^\d{1,5}$/, 'Syarat kunjungan harus angka bulat, 0 atau lebih.')
     .transform(Number),
-  discountPct: skemaPersen('Potongan', { max: 100 }),
+  minSubtotal: z.string().default('').pipe(skemaUang({ label: 'Belanja minimum', wajib: false, min: 0n })),
   perk: skemaTeksOpsional('Keterangan', 160),
+}
+
+// Isian jenis potongan yang tidak dipilih harus kosong atau nol.
+const harusKosong = (pesan: string) =>
+  z
+    .string()
+    .default('')
+    .refine((v) => /^0*([.,]0*)?$/.test(v.trim()), pesan)
+
+// Satu tingkat memakai persen atau rupiah per transaksi, tidak keduanya (KONTRAK 11 butir 185). Tanpa discountKind
+// berarti persen, seperti sebelum tugas 015.
+export const skemaTingkat = z
+  .preprocess(
+    (v) => ({ discountKind: 'persen', ...(v as object) }),
+    z.discriminatedUnion(
+      'discountKind',
+      [
+        z.object({
+          ...dasarTingkat,
+          discountKind: z.literal('persen'),
+          discountPct: skemaPersen('Potongan', { max: 100 }),
+          discountAmount: harusKosong('Potongan rupiah harus kosong untuk jenis Persen. Satu tingkat hanya memakai satu jenis potongan.'),
+        }),
+        z.object({
+          ...dasarTingkat,
+          discountKind: z.literal('rupiah'),
+          discountPct: harusKosong('Potongan persen harus kosong untuk jenis Rupiah per transaksi. Satu tingkat hanya memakai satu jenis potongan.'),
+          discountAmount: skemaUang({ label: 'Potongan rupiah' }),
+        }),
+      ],
+      { error: 'Pilih jenis potongan: persen atau rupiah per transaksi.' },
+    ),
+  )
+  .transform((d) => ({
+    name: d.name,
+    minVisits: d.minVisits,
+    discountPct: d.discountKind === 'persen' ? Number(d.discountPct).toString() : '0',
+    discountAmount: d.discountKind === 'rupiah' ? d.discountAmount : 0n,
+    minSubtotal: d.minSubtotal,
+    perk: d.perk,
+  }))
+
+type IsiTingkat = z.infer<typeof skemaTingkat>
+type PotonganTingkat = { discountPct: { toString(): string }; discountAmount: bigint; minSubtotal: bigint }
+
+// Potongan satu tingkat dari kolom basis data, tanpa melihat status tingkat atau membernya.
+export const potonganTingkat = (t: PotonganTingkat): PotonganMember => ({ persen: Number(t.discountPct.toString()), nominal: Number(t.discountAmount), minBelanja: Number(t.minSubtotal) })
+
+// Teks potongan untuk halaman tingkat dan member: "5%" atau "Rp 5.000 per transaksi", ditambah belanja minimum bila ada.
+// kosong dipakai bila tidak ada potongan.
+export const teksPotongan = (p: PotonganMember, kosong = labelPotonganMember(p)) =>
+  p.persen || p.nominal ? `${labelPotonganMember(p)}${p.minBelanja ? `, belanja minimum ${rupiah(p.minBelanja)}` : ''}` : kosong
+
+// Kolom tingkat yang dibandingkan dan dicatat di audit.
+const isiAudit = (t: PotonganTingkat & Pick<IsiTingkat, 'name' | 'minVisits' | 'perk'>) => ({
+  name: t.name,
+  minVisits: t.minVisits,
+  discountPct: t.discountPct.toString(),
+  discountAmount: t.discountAmount,
+  minSubtotal: t.minSubtotal,
+  perk: t.perk,
 })
 
 // Menghitung ulang tingkat semua member sesudah tingkat berubah, dalam satu pernyataan.
@@ -38,7 +100,7 @@ export async function tingkatUntuk(tx: Db | Tx, kunjungan: number) {
   return tx.memberTier.findFirst({ where: { active: true, minVisits: { lte: kunjungan } }, orderBy: { minVisits: 'desc' } })
 }
 
-async function periksaTingkat(tx: Tx, d: z.infer<typeof skemaTingkat>, kecuali?: number) {
+async function periksaTingkat(tx: Tx, d: IsiTingkat, kecuali?: number) {
   const dasar = kecuali ? { NOT: { id: kecuali } } : {}
   if (await tx.memberTier.findFirst({ where: { name: { equals: d.name, mode: 'insensitive' }, ...dasar } })) throw new GalatAturan('Nama tingkat sudah dipakai.', 'name')
   if (await tx.memberTier.findFirst({ where: { minVisits: d.minVisits, active: true, ...dasar } })) throw new GalatAturan(`Sudah ada tingkat aktif dengan syarat ${d.minVisits} kunjungan.`, 'minVisits')
@@ -47,52 +109,60 @@ async function periksaTingkat(tx: Tx, d: z.infer<typeof skemaTingkat>, kecuali?:
 export async function tambahTingkat(db: Db, k: Konteks, aktor: Aktor, masukan: unknown) {
   pastikanIzin(aktor, TINGKAT, 'T')
   const d = skemaTingkat.parse(masukan)
-  return db.$transaction(async (tx) => {
-    await periksaTingkat(tx, d)
-    const t = await tx.memberTier.create({ data: { name: d.name, minVisits: d.minVisits, discountPct: d.discountPct, perk: d.perk } })
-    await hitungUlangTingkat(tx)
-    await catatAudit(tx, k, {
-      action: 'tingkat.tambah',
-      docType: 'member_tier',
-      docId: t.id,
-      summary: `Menambah tingkat ${t.name} (${t.minVisits} kunjungan, potongan ${t.discountPct.toString().replace('.', ',')}%)`,
-      after: { name: t.name, minVisits: t.minVisits, discountPct: t.discountPct, perk: t.perk },
-    })
-    return t
-  })
+  return db.$transaction((tx) => buatTingkatTx(tx, k, d))
 }
 
 export async function ubahTingkat(db: Db, k: Konteks, aktor: Aktor, id: number, masukan: unknown) {
   pastikanIzin(aktor, TINGKAT, 'U')
   const d = skemaTingkat.parse(masukan)
-  return db.$transaction(async (tx) => {
-    const t = await tx.memberTier.findUnique({ where: { id } })
-    if (!t) throw new GalatAturan('Tingkat tidak ditemukan.')
-    if (t.active) await periksaTingkat(tx, d, id)
-    else if (await tx.memberTier.findFirst({ where: { name: { equals: d.name, mode: 'insensitive' }, NOT: { id } } })) throw new GalatAturan('Nama tingkat sudah dipakai.', 'name')
-    const s = selisih({ name: t.name, minVisits: t.minVisits, discountPct: t.discountPct.toString(), perk: t.perk }, { name: d.name, minVisits: d.minVisits, discountPct: Number(d.discountPct).toString(), perk: d.perk })
-    if (!s.berubah.length) return { t, berubah: 0 }
-    const b = await tx.memberTier.update({ where: { id }, data: { name: d.name, minVisits: d.minVisits, discountPct: d.discountPct, perk: d.perk } })
-    await hitungUlangTingkat(tx)
-    await catatAudit(tx, k, { action: 'tingkat.ubah', docType: 'member_tier', docId: id, summary: `Mengubah ${labelKolom(s.berubah)} tingkat ${b.name}`, before: s.sebelum, after: s.sesudah })
-    return { t: b, berubah: s.berubah.length }
-  })
+  return db.$transaction((tx) => ubahTingkatTx(tx, k, id, d))
 }
 
 export async function ubahStatusTingkat(db: Db, k: Konteks, aktor: Aktor, id: number, aktif: boolean) {
   pastikanIzin(aktor, TINGKAT, 'U')
-  return db.$transaction(async (tx) => {
-    const t = await tx.memberTier.findUnique({ where: { id } })
-    if (!t) throw new GalatAturan('Tingkat tidak ditemukan.')
-    if (t.active === aktif) return t
-    if (aktif && (await tx.memberTier.findFirst({ where: { active: true, minVisits: t.minVisits, NOT: { id } } }))) {
-      throw new GalatAturan(`Sudah ada tingkat aktif dengan syarat ${t.minVisits} kunjungan. Ubah syarat tingkat ini dulu.`)
-    }
-    const baru = await tx.memberTier.update({ where: { id }, data: { active: aktif } })
-    await hitungUlangTingkat(tx)
-    await catatAudit(tx, k, { action: aktif ? 'tingkat.aktifkan' : 'tingkat.nonaktifkan', docType: 'member_tier', docId: id, summary: `${aktif ? 'Mengaktifkan' : 'Menonaktifkan'} tingkat ${t.name}`, before: { active: t.active }, after: { active: aktif } })
-    return baru
+  return db.$transaction((tx) => ubahStatusTingkatTx(tx, k, id, aktif))
+}
+
+// Tiga fungsi berikut tanpa cek izin. Pemanggilnya fungsi di atas dan skrip member:esb (src/lib/member-esb.ts), yang
+// butuh semua langkahnya dalam satu transaksi.
+export async function buatTingkatTx(tx: Tx, k: Konteks, d: IsiTingkat) {
+  await periksaTingkat(tx, d)
+  const t = await tx.memberTier.create({ data: d })
+  await hitungUlangTingkat(tx)
+  await catatAudit(tx, k, {
+    action: 'tingkat.tambah',
+    docType: 'member_tier',
+    docId: t.id,
+    summary: `Menambah tingkat ${t.name} (${t.minVisits} kunjungan, potongan ${teksPotongan(potonganTingkat(t))})`,
+    after: isiAudit(t),
   })
+  return t
+}
+
+export async function ubahTingkatTx(tx: Tx, k: Konteks, id: number, d: IsiTingkat) {
+  const t = await tx.memberTier.findUnique({ where: { id } })
+  if (!t) throw new GalatAturan('Tingkat tidak ditemukan.')
+  if (t.active) await periksaTingkat(tx, d, id)
+  else if (await tx.memberTier.findFirst({ where: { name: { equals: d.name, mode: 'insensitive' }, NOT: { id } } })) throw new GalatAturan('Nama tingkat sudah dipakai.', 'name')
+  const s = selisih(isiAudit(t), isiAudit(d))
+  if (!s.berubah.length) return { t, berubah: 0 }
+  const b = await tx.memberTier.update({ where: { id }, data: d })
+  await hitungUlangTingkat(tx)
+  await catatAudit(tx, k, { action: 'tingkat.ubah', docType: 'member_tier', docId: id, summary: `Mengubah ${labelKolom(s.berubah)} tingkat ${b.name}`, before: s.sebelum, after: s.sesudah })
+  return { t: b, berubah: s.berubah.length }
+}
+
+export async function ubahStatusTingkatTx(tx: Tx, k: Konteks, id: number, aktif: boolean) {
+  const t = await tx.memberTier.findUnique({ where: { id } })
+  if (!t) throw new GalatAturan('Tingkat tidak ditemukan.')
+  if (t.active === aktif) return t
+  if (aktif && (await tx.memberTier.findFirst({ where: { active: true, minVisits: t.minVisits, NOT: { id } } }))) {
+    throw new GalatAturan(`Sudah ada tingkat aktif dengan syarat ${t.minVisits} kunjungan. Ubah syarat tingkat ini dulu.`)
+  }
+  const baru = await tx.memberTier.update({ where: { id }, data: { active: aktif } })
+  await hitungUlangTingkat(tx)
+  await catatAudit(tx, k, { action: aktif ? 'tingkat.aktifkan' : 'tingkat.nonaktifkan', docType: 'member_tier', docId: id, summary: `${aktif ? 'Mengaktifkan' : 'Menonaktifkan'} tingkat ${t.name}`, before: { active: t.active }, after: { active: aktif } })
+  return baru
 }
 
 export async function daftarTingkat(db: Db) {
@@ -241,11 +311,11 @@ export async function daftarMember(db: Db, s: SaringMember) {
   return { baris, total, hal, jumlahHal: Math.max(1, Math.ceil(total / PER_HALAMAN)) }
 }
 
-// Potongan yang berlaku untuk member, satu-satunya sumber aturan ini (halaman member dan kasir): persen tingkatnya,
-// atau 0 bila member nonaktif, potongannya dimatikan, belum punya tingkat, atau tingkatnya nonaktif.
+// Potongan yang berlaku untuk member, satu-satunya sumber aturan ini (halaman member dan kasir): potongan tingkatnya,
+// atau TANPA_POTONGAN bila member nonaktif, potongannya dimatikan, belum punya tingkat, atau tingkatnya nonaktif.
 // Kasir mengisi tier dengan tingkatUntuk(visits) saat transaksi, jadi tier_id yang tertinggal tidak ikut terpakai.
-export const potonganMember = (m: { active: boolean; discountOn: boolean; tier: { active: boolean; discountPct: { toString(): string } } | null }) =>
-  m.active && m.discountOn && m.tier?.active ? Number(m.tier.discountPct.toString()) : 0
+export const potonganMember = (m: { active: boolean; discountOn: boolean; tier: ({ active: boolean } & PotonganTingkat) | null }): PotonganMember =>
+  m.active && m.discountOn && m.tier?.active ? potonganTingkat(m.tier) : TANPA_POTONGAN
 
 // Menambah atau mengurangi satu kunjungan (penjualan dan void di kasir) sekaligus menghitung ulang tingkatnya,
 // dalam satu pernyataan supaya penjualan bersamaan tidak saling menimpa. Kunjungan tidak pernah di bawah 0.

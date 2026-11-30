@@ -1414,13 +1414,17 @@ model QuickProductionLine {
 // ===== Kasir, shift, setoran =====
 
 model MemberTier {
-  id          Int      @id @default(autoincrement())
-  name        String
-  minVisits   Int      @default(0) @map("min_visits")
-  discountPct Decimal  @default(0) @map("discount_pct") @db.Decimal(6, 3)
-  perk        String   @default("")
-  active      Boolean  @default(true)
-  members     Member[]
+  id             Int      @id @default(autoincrement())
+  name           String
+  minVisits      Int      @default(0) @map("min_visits")
+  discountPct    Decimal  @default(0) @map("discount_pct") @db.Decimal(6, 3)
+  // Tugas 015 (KONTRAK 11 butir 185): potongan rupiah per transaksi dan belanja minimum. Persen dan rupiah tidak boleh
+  // terisi bersamaan (CHECK member_tier_potongan_sah).
+  discountAmount BigInt   @default(0) @map("discount_amount")
+  minSubtotal    BigInt   @default(0) @map("min_subtotal")
+  perk           String   @default("")
+  active         Boolean  @default(true)
+  members        Member[]
 
   @@map("member_tier")
 }
@@ -1591,6 +1595,8 @@ model Sale {
   promo          Promo?        @relation(fields: [promoId], references: [id], onDelete: SetNull)
   promoName      String        @default("") @map("promo_name")
   promoDisc      BigInt        @default(0) @map("promo_disc")
+  // Tugas 015 (KONTRAK 11 butir 187): bagian disc dari potongan member, persen maupun rupiah. Nilainya disc - promo_disc.
+  memberDisc     BigInt        @default(0) @map("member_disc")
   saleLines      SaleLine[]
   salePayments   SalePayment[]
 

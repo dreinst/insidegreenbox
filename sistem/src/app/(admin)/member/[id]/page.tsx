@@ -7,7 +7,7 @@ import { KepalaHalaman, Lencana } from '@/components/umum'
 import { db } from '@/lib/db'
 import { wajibIzin } from '@/lib/izin'
 import { punyaIzin } from '@/lib/izin-inti'
-import { bolehAturTingkat, formatWa, potonganMember } from '@/lib/member'
+import { bolehAturTingkat, formatWa, potonganMember, teksPotongan } from '@/lib/member'
 import { formatWaktu } from '@/lib/waktu'
 import { statusMemberAksi, ubahMemberAksi } from '../aksi'
 import { medanMember } from '../medan'
@@ -57,7 +57,7 @@ export default async function RincianMember({ params, searchParams }: { params: 
             <dt>Tingkat</dt>
             <dd>{m.tier?.name ?? '-'}</dd>
             <dt>Potongan berlaku</dt>
-            <dd>{potongan ? `${String(potongan).replace('.', ',')}%` : m.discountOn ? 'Tidak ada (member nonaktif atau belum punya tingkat)' : 'Dimatikan untuk member ini'}</dd>
+            <dd>{teksPotongan(potongan, m.discountOn ? 'Tidak ada (member nonaktif atau belum punya tingkat)' : 'Dimatikan untuk member ini')}</dd>
             <dt>Berikutnya</dt>
             <dd>{berikut ? `${berikut.name} setelah ${berikut.minVisits} kunjungan (${berikut.minVisits - m.visits} lagi)` : 'Sudah di tingkat tertinggi'}</dd>
           </dl>

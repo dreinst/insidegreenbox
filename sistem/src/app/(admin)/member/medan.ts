@@ -25,9 +25,18 @@ export function medanMember(awal: { name?: string; wa?: string; visits?: string;
   ]
 }
 
-export const medanTingkat = (awal: { name?: string; minVisits?: string; discountPct?: string; perk?: string } = {}): Medan[] => [
-  { jenis: 'teks', nama: 'name', label: 'Nama tingkat', awal: awal.name, wajib: true, maxLength: 40 },
-  { jenis: 'angka', nama: 'minVisits', label: 'Syarat kunjungan', awal: awal.minVisits ?? '0', wajib: true, bantuan: 'Jumlah kunjungan minimal untuk naik ke tingkat ini.' },
-  { jenis: 'teks', nama: 'discountPct', label: 'Potongan (%)', awal: awal.discountPct ?? '5', inputMode: 'decimal', wajib: true, bantuan: 'Contoh 5 atau 7,5.' },
-  { jenis: 'area', nama: 'perk', label: 'Keterangan', awal: awal.perk, maxLength: 160, lebar: true },
-]
+type Tingkat = { name: string; minVisits: number; discountPct: { toString(): string }; discountAmount: bigint; minSubtotal: bigint; perk: string }
+
+// Isian awal FormTingkat. Nilai jenis potongan yang tidak dipakai dikosongkan.
+export const isianTingkat = (t?: Tingkat): Record<string, string> =>
+  t
+    ? {
+        name: t.name,
+        minVisits: String(t.minVisits),
+        discountKind: t.discountAmount > 0n ? 'rupiah' : 'persen',
+        discountPct: t.discountAmount > 0n ? '' : t.discountPct.toString().replace('.', ','),
+        discountAmount: t.discountAmount > 0n ? Number(t.discountAmount).toLocaleString('id-ID') : '',
+        minSubtotal: t.minSubtotal > 0n ? Number(t.minSubtotal).toLocaleString('id-ID') : '',
+        perk: t.perk,
+      }
+    : { minVisits: '0', discountKind: 'persen', discountPct: '5' }
