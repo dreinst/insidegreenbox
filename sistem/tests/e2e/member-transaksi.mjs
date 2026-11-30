@@ -241,15 +241,7 @@ for (const [urut, w] of [1440, 390].entries()) {
     jumlah.includes(`Subtotal${rp(SUB)}`) && jumlah.includes('Potongan member Rp 5.000 per transaksi-Rp 5.000') && jumlah.includes(`Total${rp(TOTAL)}`) && !jumlah.includes(' 0%'),
     jumlah,
   )
-  if (w === 1440) {
-    await potretLebar(kp, 'kasir')
-    for (const lebar of [768, 390]) {
-      await kp.setViewportSize({ width: lebar, height: 844 })
-      await kp.locator('.lk-jumlah-dl').scrollIntoViewIfNeeded()
-      await potret(kp, `kasir-jumlah-${lebar}`, false)
-    }
-    await kp.setViewportSize({ width: 1440, height: 900 })
-  }
+  if (w === 1440) await potretLebar(kp, 'kasir')
 
   // 5. Total layar dipalsukan menjadi potongan per qty (3 x Rp 5.000): ditolak dan keranjang tetap.
   await kp.locator('.lk-cepat button').first().click()
