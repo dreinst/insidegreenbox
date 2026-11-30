@@ -1,6 +1,7 @@
 // Stock Opname (tahap 4A; RANCANGAN 4). Saat draf dibuat, qty sistem setiap produk aktif di lokasi (bisa disaring
 // kategori) dibekukan. Hitungan fisik diisi di draf. Saat Diposting, selisih (qty fisik - qty sistem beku) menjadi gerak
 // stok, sehingga gerak lain sesudah pembekuan tetap terhitung. Opname wajib disetujui (approval_rule). Tanpa impor Next.
+// Opname saldo awal (is_opening, KONTRAK 11 butir 182): hanya di lokasi tanpa gerak stok, beralasan sistem Saldo awal.
 import { z } from 'zod'
 import { GalatAturan } from '../aksi'
 import { catatAudit, type Konteks } from '../audit'
@@ -9,6 +10,7 @@ import { pastikanIzin, saklarNyala } from '../izin-inti'
 import { PER_HALAMAN, sesuaiHalaman, skemaTanggal } from '../master'
 import { ambilNomor } from '../nomor'
 import { NOL, bacaAngka, des, formatNilai, formatQty, type Desimal } from './angka'
+import { KODE_SALDO_AWAL } from './bawaan'
 import {
   BATAS_BARIS,
   DOK_STOK,
@@ -43,15 +45,35 @@ export const skemaKepalaOpname = z.object({
     return v
   }),
   note: z.string().trim().max(300, 'Catatan paling panjang 300 huruf.').default(''),
+  isOpening: z
+    .string()
+    .optional()
+    .transform((v) => v === 'on'),
 })
+
+// Lokasi opname saldo awal harus belum punya gerak stok. Gerak opname saldo awal yang sudah Batal (beserta gerak
+// baliknya) tidak dihitung, supaya hitungan bisa diulang. Baris lokasi dikunci dulu sampai transaksi selesai: mesin
+// stok mengambil kunci berbagi di baris yang sama sebelum menulis gerak, jadi gerak yang sedang berjalan ditunggu dan
+// gerak atau opname saldo awal lain di lokasi ini menunggu giliran.
+async function pastikanBelumBergerak(tx: Tx, locationId: number) {
+  await tx.$executeRaw`SELECT id FROM location WHERE id = ${locationId} FOR UPDATE`
+  const [r] = await tx.$queryRaw<{ ada: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM stock_ledger g WHERE g.location_id = ${locationId}
+        AND NOT EXISTS (SELECT 1 FROM stock_opname o WHERE g.doc_type = ${JENIS} AND o.id = g.doc_id AND o.is_opening AND o.status = 'Batal')
+    ) AS ada`
+  if (r.ada) throw new GalatAturan('Lokasi ini sudah punya gerak stok, jadi tidak bisa memakai opname saldo awal. Pakai opname biasa.', 'locationId')
+}
 
 export async function buatOpname(db: Db, k: Konteks, aktor: Aktor, masukan: unknown) {
   pastikanIzin(aktor, MENU, 'T')
   const d = skemaKepalaOpname.parse(masukan)
+  if (d.isOpening) pastikanIzin(aktor, MENU, 'S')
   periksaTanggal(aktor, d.date)
   return db.$transaction(async (tx) => {
     const l = await tx.location.findUnique({ where: { id: d.locationId } })
     if (!l || !l.active) throw new GalatAturan('Lokasi tidak ditemukan atau nonaktif.', 'locationId')
+    if (d.isOpening) await pastikanBelumBergerak(tx, l.id)
     const kat = d.categoryId ? await tx.productCategory.findUnique({ where: { id: d.categoryId } }) : null
     if (d.categoryId && (!kat || !kat.active)) throw new GalatAturan('Kategori tidak ditemukan atau nonaktif.', 'categoryId')
     const produk = await tx.product.findMany({ where: { active: true, ...(d.categoryId ? { categoryId: d.categoryId } : {}) }, orderBy: { name: 'asc' }, take: BATAS_BARIS + 1 })
@@ -67,6 +89,7 @@ export async function buatOpname(db: Db, k: Konteks, aktor: Aktor, masukan: unkn
         locationId: d.locationId,
         categoryId: d.categoryId,
         date: d.date,
+        isOpening: d.isOpening,
         note: d.note,
         frozenAt: beku,
         createdBy: aktor.id,
@@ -80,8 +103,8 @@ export async function buatOpname(db: Db, k: Konteks, aktor: Aktor, masukan: unkn
       action: 'opname.tambah',
       docType: JENIS,
       docId: dok.id,
-      summary: `Membuat draf stock opname ${no} di ${l.name}${kat ? ` kategori ${kat.name}` : ''}, ${produk.length} produk dibekukan`,
-      after: { no, lokasi: l.name, kategori: kat?.name ?? null, date: d.date, produk: produk.length },
+      summary: `Membuat draf ${d.isOpening ? 'opname saldo awal' : 'stock opname'} ${no} di ${l.name}${kat ? ` kategori ${kat.name}` : ''}, ${produk.length} produk dibekukan`,
+      after: { no, lokasi: l.name, kategori: kat?.name ?? null, date: d.date, produk: produk.length, ...(d.isOpening ? { saldoAwal: true } : {}) },
     })
     return dok
   })
@@ -130,6 +153,8 @@ export async function simpanHitungan(db: Db, k: Konteks, aktor: Aktor, idDok: nu
     for (const b of baris) {
       const isi = hasil.get(b.id)
       if (!isi) continue
+      // Alasan opname saldo awal diisi server saat diposting.
+      if (dok.isOpening) isi.reasonId = null
       if (isi.reasonId !== null && !alasanSah.has(isi.reasonId) && isi.reasonId !== b.reasonId) throw new GalatAturan(`Alasan untuk ${b.product.name} tidak berlaku untuk opname.`, `alasan_${b.id}`)
       const lama = b.countedQty === null ? null : des(b.countedQty)
       const samaQty = (lama === null && isi.counted === null) || (lama !== null && isi.counted !== null && lama.eq(isi.counted))
@@ -163,7 +188,25 @@ async function periksaBaris(tx: Tx, idDok: number, wajibAlasan: boolean) {
   return baris
 }
 
-type KepalaOpname = KepalaDok & { locationId: number }
+// Opname saldo awal: setiap hitungan lebih dari 0 harus punya harga (rata-rata lokasi atau last_cost, sama dengan yang
+// dipakai mesin), lalu baris berselisih diberi alasan sistem Saldo awal supaya jurnalnya ke Ekuitas Saldo Awal.
+async function siapkanSaldoAwal(tx: Tx, d: KepalaOpname, baris: Awaited<ReturnType<typeof periksaBaris>>) {
+  const dihitung = baris.filter((b) => b.countedQty !== null && des(b.countedQty).gt(0))
+  const rata = new Map((await tx.stockBalance.findMany({ where: { locationId: d.locationId }, select: { productId: true, avgCost: true } })).map((s) => [s.productId, s.avgCost]))
+  const tanpaHarga = dihitung.filter((b) => !des(rata.get(b.productId) ?? 0).gt(0) && !des(b.product.lastCost).gt(0))
+  if (tanpaHarga.length) {
+    const nama = tanpaHarga
+      .slice(0, 5)
+      .map((b) => b.product.name)
+      .join(', ')
+    throw new GalatAturan(`${tanpaHarga.length} produk yang dihitung belum punya harga pokok: ${nama}${tanpaHarga.length > 5 ? ', dan lainnya' : ''}. Isi harga awalnya dulu, lalu posting lagi.`)
+  }
+  const alasan = await tx.stockReason.findUnique({ where: { code: KODE_SALDO_AWAL } })
+  if (!alasan) throw new GalatAturan('Alasan sistem Saldo awal tidak ditemukan.')
+  await tx.stockOpnameLine.updateMany({ where: { id: { in: baris.filter((b) => !selisihBaris(b).isZero()).map((b) => b.id) } }, data: { reasonId: alasan.id } })
+}
+
+type KepalaOpname = KepalaDok & { locationId: number; isOpening: boolean }
 
 export const kaitOpname = (aktor: Aktor): KaitDok<KepalaOpname> => ({
   jenis: JENIS,
@@ -171,10 +214,12 @@ export const kaitOpname = (aktor: Aktor): KaitDok<KepalaOpname> => ({
   simpan: (tx, idDok, data) => tx.stockOpname.update({ where: { id: idDok }, data }),
   butuhSetuju: (tx) => aturanSetuju(tx, JENIS),
   periksaAjukan: async (tx, d) => {
-    await periksaBaris(tx, d.id, saklarNyala(aktor, 'stok.wajib_alasan'))
+    await periksaBaris(tx, d.id, !d.isOpening && saklarNyala(aktor, 'stok.wajib_alasan'))
   },
   posting: async (tx, d, asal) => {
-    const baris = await periksaBaris(tx, d.id, saklarNyala(aktor, 'stok.wajib_alasan'))
+    if (d.isOpening) await pastikanBelumBergerak(tx, d.locationId)
+    const baris = await periksaBaris(tx, d.id, !d.isOpening && saklarNyala(aktor, 'stok.wajib_alasan'))
+    if (d.isOpening) await siapkanSaldoAwal(tx, d, baris)
     const gerak = baris.filter((b) => !selisihBaris(b).isZero())
     const hasil = await catatGerak(
       tx,

@@ -107,6 +107,10 @@ async function terapkan(tx: Tx, dok: DokumenAsal, langkah: Langkah[], opsi: Opsi
   for (const id of idProduk) if (!pr.has(id)) throw new GalatAturan(`Produk ${id} tidak ditemukan.`)
   for (const id of idLokasi) if (!lk.has(id)) throw new GalatAturan(`Lokasi ${id} tidak ditemukan.`)
 
+  // Kunci berbagi di baris lokasi, sama dengan kunci yang diambil kunci asing ledger, tetapi diambil sebelum baris saldo.
+  // Dokumen biasa tidak saling menunggu karenanya. Opname saldo awal yang mengunci lokasi (opname.ts) selalu menunggu
+  // atau ditunggu di sini, sehingga tidak saling mengunci silang di baris saldo.
+  await tx.$executeRaw`SELECT id FROM location WHERE id = ANY(${idLokasi}::int[]) ORDER BY id FOR KEY SHARE`
   const pasang = [...new Map(langkah.map((l) => [kunciPasang(l.productId, l.locationId), [l.productId, l.locationId] as [number, number]])).values()]
   const saldo = await kunciSaldo(tx, pasang)
 

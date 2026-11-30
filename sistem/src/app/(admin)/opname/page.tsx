@@ -49,6 +49,7 @@ export default async function DaftarOpname({ searchParams }: { searchParams: Pro
                     <Link href={`/opname/${d.id}`} className="tebal">
                       {d.no}
                     </Link>
+                    {d.isOpening ? <small className="redup blok">Saldo awal</small> : null}
                   </td>
                   <td data-label="Tanggal">{formatTanggal(d.date)}</td>
                   <td data-label="Lokasi">{d.location.name}</td>

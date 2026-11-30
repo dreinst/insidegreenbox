@@ -67,5 +67,5 @@ export async function ubahStatusAlasan(db: Db, k: Konteks, aktor: Aktor, id: num
 
 export const daftarAlasan = (db: Db) => db.stockReason.findMany({ orderBy: [{ active: 'desc' }, { id: 'asc' }] })
 
-// Alasan aktif untuk dokumen. Alasan sistem tidak ditawarkan di layar (hanya dipakai impor saldo awal).
+// Alasan aktif untuk dokumen. Alasan sistem tidak ditawarkan di layar (dipakai impor saldo awal dan opname saldo awal).
 export const pilihanAlasan = (db: Db, tempat: 'sesuai' | 'opname') => db.stockReason.findMany({ where: { active: true, code: null, appliesTo: { in: ['semua', tempat] } }, orderBy: { name: 'asc' } })
