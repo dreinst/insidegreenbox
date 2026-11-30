@@ -1,7 +1,8 @@
 // Uji klik saldo awal hari pindah (tugas 013, KONTRAK 11 butir 180 sampai 184): harga awal dari CSV lewat skrip harga:awal,
 // opname saldo awal (izin, lokasi yang sudah bergerak, tanpa kolom alasan, produk tanpa harga ditolak, setujui, posting,
-// batal, ulang), opname biasa di lokasi yang sama, jual menu beresep dengan HPP dari saldo awal, dan kas awal lewat
-// jurnal memorial (Posisi Kas, Buku Besar, Neraca). Semua data karangan.
+// batal, perbaiki harga yang salah lewat harga_manual, ulang), opname biasa di lokasi yang sama, jual menu beresep dengan
+// HPP dari harga yang sudah diperbaiki, dan kas awal lewat jurnal memorial tanpa dan dengan rekening (Posisi Kas, Buku
+// Besar, Rekonsiliasi Bank, Neraca). Semua data karangan.
 // Bila Outlet belum punya gerak stok (basis data bersih seperti hari pindah), opname saldo awal dibuat langsung di Outlet.
 // Di rangkaian jalankan.sh Outlet sudah bergerak, jadi opname dibuat di lokasi baru, lalu bahannya dipindah ke Outlet.
 // Dijalankan oleh tests/e2e/jalankan.sh sebelum klik.mjs, atau langsung:
@@ -132,15 +133,16 @@ if (!outletBersih) {
 const folder = mkdtempSync(join(tmpdir(), 'saldo-awal-'))
 const berkas = join(folder, 'harga.csv')
 const hargaAwal = (isi, ...opsi) => {
-  const kepala = 'kode,produk,jenis,satuan_dasar,harga_akhir_esb,harga_beli_nov,harga_usulan,sumber,catatan'
-  writeFileSync(berkas, [kepala, ...Object.entries(isi).map(([k, h]) => `${P[k].kode},${P[k].nama},bahan,gram,,,${h},karangan,`)].join('\n'))
+  const kepala = 'kode,produk,jenis,satuan_dasar,nilai_stok_esb,harga_beli_nov,harga_oktober,biaya_resep_esb,harga_usulan,harga_manual,sumber,catatan'
+  writeFileSync(berkas, [kepala, ...Object.entries(isi).map(([k, h]) => `${P[k].kode},${P[k].nama},bahan,gram,,,,,${[].concat(h)[0]},${[].concat(h)[1] ?? ''},karangan,`)].join('\n'))
   return execFileSync('npx', ['tsx', 'scripts/harga-awal.ts', '--baca', berkas, ...opsi], { cwd: AKAR, env: { ...process.env, DATABASE_URL: DB_URL }, encoding: 'utf8' })
 }
 const hargaDb = async () => (await semua('select last_cost::float8 h from product where id = any($1::int[]) order by id', [[P.kopi.id, P.gula.id, P.teh.id]])).map((x) => x.h).join(', ')
-const rencana = hargaAwal({ kopi: '50.2500', gula: '12.0000', teh: '' })
+// Harga kopi sengaja salah (10 kali lipat). Sesudah opname dibatalkan, harganya diperbaiki lewat harga_manual.
+const rencana = hargaAwal({ kopi: '502.5000', gula: '12.0000', teh: '' })
 cek('harga awal: mode baca menyebut 2 perubahan tanpa menulis', rencana.includes('Harga berubah: 2') && (await hargaDb()) === '0, 0, 0')
-hargaAwal({ kopi: '50.2500', gula: '12.0000', teh: '' }, '--terapkan')
-cek('harga awal: diterapkan, sel kosong tetap 0', (await hargaDb()) === '50.25, 12, 0', await hargaDb())
+hargaAwal({ kopi: '502.5000', gula: '12.0000', teh: '' }, '--terapkan')
+cek('harga awal: diterapkan, sel kosong tetap 0', (await hargaDb()) === '502.5, 12, 0', await hargaDb())
 
 // --- 2. Izin dan lokasi ---
 const A = await konteks()
@@ -205,16 +207,16 @@ cek('posting ditolak karena Teh belum berharga', tolak.startsWith('1 produk') &&
 cek('sesudah ditolak: status tetap Diajukan, tanpa gerak dan jurnal', (await opname(id1)).status === 'Diajukan' && (await satu("select count(*)::int n from stock_ledger where doc_type = 'stock_opname' and doc_id = $1", [id1])).n === 0 && (await jurnal('stock_opname', id1)).baris.length === 0)
 await potret3(o, 'rincian-ditolak')
 
-const isiTeh = hargaAwal({ kopi: '50.2500', gula: '12.0000', teh: '20.0000' }, '--terapkan')
-cek('harga awal: hanya Teh yang diisi pada jalan berikutnya', isiTeh.includes('Harga berubah: 1 ') && isiTeh.includes('Harga sudah sama: 2') && (await hargaDb()) === '50.25, 12, 20', await hargaDb())
+const isiTeh = hargaAwal({ kopi: '502.5000', gula: '12.0000', teh: '20.0000' }, '--terapkan')
+cek('harga awal: hanya Teh yang diisi pada jalan berikutnya', isiTeh.includes('Harga berubah: 1 ') && isiTeh.includes('Harga sudah sama: 2') && (await hargaDb()) === '502.5, 12, 20', await hargaDb())
 await kirimKe(o, 'Setujui dan posting', /pesan=posting/)
 cek('posting berhasil sesudah harga diisi', (await opname(id1)).status === 'Diposting')
-// 1.000 x 50,25 = 50.250; 500,5 x 12 = 6.006; 3 x 20 = 60. Jumlah 56.316.
-cek('stok bernilai benar', `${await saldo('kopi')} ${await saldo('gula')} ${await saldo('teh')}` === '1000/50250 500.5/6006 3/60', `${await saldo('kopi')} ${await saldo('gula')} ${await saldo('teh')}`)
+// 1.000 x 502,5 = 502.500; 500,5 x 12 = 6.006; 3 x 20 = 60. Jumlah 508.566.
+cek('stok bernilai benar', `${await saldo('kopi')} ${await saldo('gula')} ${await saldo('teh')}` === '1000/502500 500.5/6006 3/60', `${await saldo('kopi')} ${await saldo('gula')} ${await saldo('teh')}`)
 const alasanBaris = await semua('select distinct r.code from stock_opname_line l left join stock_reason r on r.id = l.reason_id where l.stock_opname_id = $1 and l.counted_qty <> l.system_qty', [id1])
 cek('semua baris berselisih beralasan saldo_awal', alasanBaris.length === 1 && alasanBaris[0].code === 'saldo_awal', JSON.stringify(alasanBaris))
 const j1 = await jurnal('stock_opname', id1)
-cek('jurnal: debit Persediaan, kredit Ekuitas Saldo Awal, tanpa selisih persediaan', j1.seimbang && j1.baris.length === 2 && j1.per[PERSEDIAAN] === 56316 && j1.per[SALDO_AWAL] === -56316 && !(SELISIH in j1.per), JSON.stringify(j1.per))
+cek('jurnal: debit Persediaan, kredit Ekuitas Saldo Awal, tanpa selisih persediaan', j1.seimbang && j1.baris.length === 2 && j1.per[PERSEDIAAN] === 508566 && j1.per[SALDO_AWAL] === -508566 && !(SELISIH in j1.per), JSON.stringify(j1.per))
 cek('rincian terposting menyebut alasan Saldo awal', (await o.locator('td[data-label="Alasan"]:text-is("Saldo awal")').count()) === 3)
 await potret3(o, 'rincian-diposting')
 await cobaDiLokasiBergerak(lokasi.id, 'opname saldo awal kedua di lokasi yang sama')
@@ -222,13 +224,22 @@ await buka(o, '/opname')
 cek('daftar menandai opname saldo awal', (await o.locator('td[data-label="Nomor"]', { hasText: (await opname(id1)).no }).textContent())?.includes('Saldo awal'))
 await potret3(o, 'daftar')
 
-// --- 4. Batalkan lalu ulangi ---
+// --- 4. Batalkan, perbaiki harga, lalu ulangi ---
+const perbaikan = { kopi: ['502.5000', '50,25'], gula: '12.0000', teh: '20.0000' }
+// Koma desimal di harga_manual dikutip, seperti hasil simpan aplikasi lembar kerja.
+perbaikan.kopi[1] = `"${perbaikan.kopi[1]}"`
+const masihBerlaku = hargaAwal(perbaikan, '--terapkan')
+cek('harga awal: produk dengan opname saldo awal yang masih berlaku dilewati', masihBerlaku.includes('Dilewati karena sudah punya gerak stok: 3') && masihBerlaku.includes('Diterapkan: 0 perubahan') && (await hargaDb()) === '502.5, 12, 20', await hargaDb())
 await buka(o, `/opname/${id1}`)
 await o.click('summary:text-is("Batalkan dokumen yang sudah Diposting")')
 await o.fill('#k-alasan', 'Hitungan kopi salah')
 await kirimKe(o, 'Batalkan dengan gerak balik', /pesan=batal_posting/)
 const jb = await jurnal('stock_opname', id1, true)
-cek('batal: stok kembali 0 dan jurnal balik seimbang', `${await saldo('kopi')} ${await saldo('gula')} ${await saldo('teh')}` === '0/0 0/0 0/0' && jb.seimbang && jb.per[PERSEDIAAN] === -56316 && jb.per[SALDO_AWAL] === 56316, JSON.stringify(jb.per))
+cek('batal: stok kembali 0 dan jurnal balik seimbang', `${await saldo('kopi')} ${await saldo('gula')} ${await saldo('teh')}` === '0/0 0/0 0/0' && jb.seimbang && jb.per[PERSEDIAAN] === -508566 && jb.per[SALDO_AWAL] === 508566, JSON.stringify(jb.per))
+const rataSisa = await semua('select avg_cost::float8 n from stock_balance where location_id = $1 and product_id = any($2::int[])', [lokasi.id, [P.kopi.id, P.gula.id, P.teh.id]])
+cek('batal: harga rata-rata opname yang batal tidak tersisa', rataSisa.length === 3 && rataSisa.every((x) => x.n === 0), JSON.stringify(rataSisa))
+const diperbaiki = hargaAwal(perbaikan, '--terapkan')
+cek('harga awal: sesudah batal, harga kopi diperbaiki lewat harga_manual', diperbaiki.includes('Harga berubah: 1 (0 diisi pertama kali, 1 diganti)') && (await hargaDb()) === '50.25, 12, 20', await hargaDb())
 await buatSaldoAwal(lokasi.id)
 await kirimKe(o, 'Buat lembar hitung', /\/opname\/\d+\?pesan=dibuat/)
 const id2 = idDari(o)
@@ -249,7 +260,7 @@ await kirim(o, 'Ajukan untuk disetujui')
 await kirimKe(o, 'Setujui dan posting', /pesan=posting/)
 const j2 = await jurnal('stock_opname', id2)
 // 900 x 50,25 = 45.225; jumlah 51.291.
-cek('ulang: terposting, stok dan jurnal memakai hitungan baru', (await saldo('kopi')) === '900/45225' && j2.seimbang && j2.baris.length === 2 && j2.per[PERSEDIAAN] === 51291 && j2.per[SALDO_AWAL] === -51291, `${await saldo('kopi')} ${JSON.stringify(j2.per)}`)
+cek('ulang: terposting, stok dan jurnal memakai hitungan dan harga baru', (await saldo('kopi')) === '900/45225' && j2.seimbang && j2.baris.length === 2 && j2.per[PERSEDIAAN] === 51291 && j2.per[SALDO_AWAL] === -51291, `${await saldo('kopi')} ${JSON.stringify(j2.per)}`)
 const bersih = await satu(
   `select coalesce(sum(l.debit - l.credit) filter (where a.code = $3), 0)::float8 persediaan, coalesce(sum(l.debit - l.credit) filter (where a.code = $4), 0)::float8 ekuitas,
           coalesce(sum(l.debit - l.credit) filter (where a.code = $5), 0)::float8 selisih
@@ -352,15 +363,20 @@ const jj = await jurnal('sale', idJual)
 const hppJurnal = jj.baris.filter((x) => x.kind === 'HPP').reduce((n, x) => n + x.n, 0)
 const gerakKopi = await satu("select qty::float8 qty, value::float8 nilai, location_id from stock_ledger where doc_type = 'sale' and doc_id = $1 and product_id = $2", [idJual, P.kopi.id])
 // 20 x 50,25 = 1.005.
-cek('jual menu beresep: HPP dari harga saldo awal, jurnal seimbang', jj.seimbang && jual.hpp >= 1005 && hppJurnal === jual.hpp && gerakKopi.qty === -20 && gerakKopi.nilai === -1005 && gerakKopi.location_id === outlet.id, JSON.stringify({ jual, hppJurnal, gerakKopi }))
+cek('jual menu beresep: HPP dari harga yang sudah diperbaiki, jurnal seimbang', jj.seimbang && jual.hpp >= 1005 && jual.hpp < 10050 && hppJurnal === jual.hpp && gerakKopi.qty === -20 && gerakKopi.nilai === -1005 && gerakKopi.location_id === outlet.id, JSON.stringify({ jual, hppJurnal, gerakKopi }))
 
-// --- 7. Kas awal lewat jurnal memorial ---
+const sesudahJual = hargaAwal({ kopi: '99.0000', gula: '12.0000', teh: '20.0000' }, '--terapkan')
+cek('harga awal: sesudah ada gerak lain, harga kopi tidak bisa diubah lagi', sesudahJual.includes('Diterapkan: 0 perubahan') && (await hargaDb()) === '50.25, 12, 20', await hargaDb())
+
+// --- 7. Kas awal lewat jurnal memorial, tanpa rekening ---
 const label = async (kode) => `${kode} ${(await satu('select name from account where code = $1', [kode])).name}`
 const kasSebelum = await akunKas()
 await buka(o, '/jurnal/baru')
 await o.fill('#k-memo', `Saldo awal kas dan bank ${tanda}`)
 await kirimKe(o, 'Buat draf', /\/jurnal\/\d+\?pesan=draf/)
 const idMemorial = idDari(o)
+const adaRekening = (await satu('select count(*)::int n from bank_account where active')).n > 0
+cek(`memorial: pilihan rekening ${adaRekening ? 'tampil dan dikosongkan' : 'tidak tampil karena belum ada rekening'}`, (await o.locator('#k-bankAccountId').count()) === (adaRekening ? 1 : 0))
 for (const [n, [kode, debit, kredit]] of [['1-1200', '2.000.000', ''], ['1-1310', '5.000.000', ''], [SALDO_AWAL, '', '7.000.000']].entries()) {
   await o.selectOption('#k-accountId', { label: await label(kode) })
   if (debit) await o.fill('#k-debit', debit)
@@ -377,6 +393,7 @@ cek(
   jm.status === 'Diposting' && jm.berlaku && kasSesudah['1-1200'] - kasSebelum['1-1200'] === 2000000 && kasSesudah['1-1310'] - kasSebelum['1-1310'] === 5000000 && kasSesudah['1-1100'] === kasSebelum['1-1100'],
   JSON.stringify({ kasSebelum, kasSesudah }),
 )
+cek('memorial tanpa rekening: semua baris tanpa bank_account_id', (await semua('select 1 from journal_line where journal_id = $1 and bank_account_id is not null', [idMemorial])).length === 0)
 await potret3(o, 'memorial-kas')
 
 await buka(o, '/posisi-kas')
@@ -397,6 +414,79 @@ cek('neraca: seimbang dan persediaan cocok dengan kartu stok', ((await o.textCon
 const kasNeraca = await satu("select coalesce(sum(l.debit - l.credit), 0)::float8 n from journal_line l join journal j on j.id = l.journal_id and j.posted_at is not null join account a on a.id = l.account_id where a.code = $1", [SALDO_AWAL])
 cek('neraca: memuat saldo Kas Besar, Bank Usaha, dan Ekuitas Saldo Awal', [kasSesudah['1-1200'], kasSesudah['1-1310'], -kasNeraca.n].every((n) => neraca.includes(Math.abs(n).toLocaleString('id-ID'))), JSON.stringify({ kas: kasSesudah, ekuitas: -kasNeraca.n }))
 await potret3(o, 'neraca')
+
+// --- 8. Saldo awal bank dengan rekening: satu baris dengan transaksi berikutnya, dikenali Rekonsiliasi Bank ---
+const hariIni = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date())
+const norek = `99${randomInt(10000000, 99999999)}`
+await buka(o, '/rekening/baru')
+await o.fill('#k-bankName', 'Bank Karangan')
+await o.fill('#k-accountNo', norek)
+await o.fill('#k-holderName', `Toko ${tanda}`)
+await kirimKe(o, 'Simpan rekening', /\/rekening\/\d+/)
+const rek = (await satu('select id from bank_account where account_no = $1', [norek])).id
+const namaRek = `Bank Karangan ${norek} a.n. Toko ${tanda}`
+await buka(o, '/jurnal/baru')
+await o.fill('#k-memo', `Saldo awal rekening ${tanda}`)
+await kirimKe(o, 'Buat draf', /\/jurnal\/\d+\?pesan=draf/)
+const idMemorialRek = idDari(o)
+await o.selectOption('#k-accountId', { label: await label('1-1200') })
+await o.fill('#k-debit', '3.000.000')
+await o.selectOption('#k-bankAccountId', String(rek))
+await kirim(o, 'Tambah baris')
+const galatRek = (await o.textContent('#k-bankAccountId-g').catch(() => '')) ?? ''
+cek(
+  'memorial: rekening di akun yang salah ditolak di bawah kolomnya, isian terjaga',
+  galatRek.includes('memakai akun 1-1310') && (await o.inputValue('#k-bankAccountId')) === String(rek) && (await o.inputValue('#k-debit')) === '3.000.000' && (await satu('select count(*)::int n from journal_line where journal_id = $1', [idMemorialRek])).n === 0,
+  galatRek,
+)
+await potret3(o, 'memorial-rekening-galat')
+await o.selectOption('#k-accountId', { label: await label('1-1310') })
+await kirim(o, 'Tambah baris')
+await o.locator('td[data-label="Keterangan"]', { hasText: namaRek }).waitFor({ timeout: 30000 })
+await o.selectOption('#k-accountId', { label: await label(SALDO_AWAL) })
+await o.fill('#k-debit', '')
+await o.fill('#k-kredit', '3.000.000')
+await o.selectOption('#k-bankAccountId', '')
+await kirim(o, 'Tambah baris')
+await o.waitForFunction(() => document.querySelectorAll('td[data-label="Keterangan"]').length >= 2, null, { timeout: 30000 })
+await potret3(o, 'memorial-rekening-draf')
+await kirimKe(o, 'Ajukan untuk disetujui', /pesan=ajukan/)
+await kirimKe(o, 'Setujui dan posting', /pesan=posting/)
+const barisRek = await semua('select a.code, l.bank_account_id rek from journal_line l join account a on a.id = l.account_id where l.journal_id = $1 order by l.id', [idMemorialRek])
+cek('memorial dengan rekening: tersimpan di baris bank saja dan tampil di rincian', JSON.stringify(barisRek) === JSON.stringify([{ code: '1-1310', rek }, { code: SALDO_AWAL, rek: null }]) && (await teks(o)).includes(`Rekening ${namaRek}`), JSON.stringify(barisRek))
+
+await buka(o, '/kas/baru?jenis=keluar')
+await o.selectOption('#k-sumber', String(rek))
+await o.fill('#k-partyName', 'Toko Karangan')
+await kirimKe(o, 'Buat draf', /\/kas\/\d+\?pesan=draf/)
+await o.selectOption('#k-accountId', String((await satu("select id from account where code = '6-1600'")).id))
+await o.fill('#k-amount', '650.000')
+for (const t of ['Tambah baris', 'Ajukan untuk disetujui', 'Setujui', 'Posting']) await kirim(o, t)
+await buka(o, '/posisi-kas')
+const barisPosisi = (await o.locator('tr', { hasText: norek }).allTextContents()).map((x) => x.replace(/\u00a0/g, ' '))
+cek('posisi kas: saldo awal dan kas keluar satu baris rekening, saldo Rp 2.350.000', barisPosisi.length === 1 && barisPosisi[0].includes('Rp 3.000.000') && barisPosisi[0].includes('Rp 650.000') && barisPosisi[0].includes('Rp 2.350.000'), barisPosisi.join(' | '))
+await potret3(o, 'posisi-kas-rekening')
+
+const akunBank = (await satu("select account_id id from account_mapping where key = 'bank'")).id
+// Baris bank tanpa rekening (saldo awal langkah 7) ikut dibaca semua rekening yang memakai akun itu.
+const bukuTanpaRek = (await satu('select coalesce(sum(l.debit - l.credit), 0)::float8 n from journal_line l join journal j on j.id = l.journal_id and j.posted_at is not null where l.account_id = $1 and l.bank_account_id is null', [akunBank])).n
+const dmy = `${hariIni.slice(8, 10)}/${hariIni.slice(5, 7)}/${hariIni.slice(0, 4)}`
+const mutasi = ['Tanggal,Keterangan,Referensi,Debit,Kredit,Saldo', `${dmy},SALDO PINDAH BUKU,,,"3.000.000","3.000.000"`, `${dmy},TRSF TOKO KARANGAN,,"650.000",,"2.350.000"`].join('\r\n')
+await buka(o, `/rekonsiliasi/impor?format=umum&rekening=${rek}`)
+await o.setInputFiles('#k-berkas', { name: `mutasi-${tanda}.csv`, mimeType: 'text/csv', buffer: Buffer.from(mutasi, 'utf8') })
+await kirimKe(o, 'Impor mutasi', /\/rekonsiliasi\?pesan=impor/)
+await buka(o, `/rekonsiliasi/baru?rekening=${rek}`)
+await o.fill('#k-periodFrom', hariIni)
+await o.fill('#k-periodTo', hariIni)
+await o.fill('#k-stmtOpening', '0')
+await kirimKe(o, 'Buat rekonsiliasi', /\/rekonsiliasi\/\d+\?pesan=draf/)
+const idRk = idDari(o)
+await Promise.all([o.waitForResponse((r) => r.request().method() === 'POST' && r.url().startsWith(BASE), { timeout: 60000 }), o.click('button[type=submit]:has-text("Terapkan")')])
+await o.waitForLoadState('networkidle')
+const cocok = await semua('select j.source_type jenis from bank_reconcile_match m join bank_statement_line s on s.id = m.bank_statement_line_id join journal_line l on l.id = m.journal_line_id join journal j on j.id = l.journal_id where s.bank_reconcile_id = $1 and l.bank_account_id = $2 order by 1', [idRk, rek])
+cek('rekonsiliasi: saldo awal memorial dan kas keluar rekening itu cocok dengan mutasi', JSON.stringify(cocok.map((x) => x.jenis)) === JSON.stringify(['cash_transaction', 'memorial']), JSON.stringify({ cocok, bukuTanpaRek }))
+await buka(o, '/laporan-keuangan/neraca')
+cek('neraca: tetap seimbang sesudah memorial dengan rekening', ((await o.textContent('.lk-status')) ?? '').startsWith('Seimbang'), (await o.textContent('.lk-status')) ?? '')
 
 cek('owner: tanpa galat konsol', O.galat.length === 0, O.galat.join(' | ').slice(0, 300))
 cek('kasir: tanpa galat konsol', K.galat.length === 0, K.galat.join(' | ').slice(0, 300))
