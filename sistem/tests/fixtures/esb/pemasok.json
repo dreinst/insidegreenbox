@@ -1,0 +1,52 @@
+{
+ "url": "contoh",
+ "kolom": [
+  "Supplier Name",
+  "Supplier Code",
+  "Credit Terms (Days)",
+  "Address",
+  "Contact Person",
+  "Cell Phone",
+  "Category",
+  "Status",
+  "Action"
+ ],
+ "baris": [
+  [
+   "Toko Tiruan Satu",
+   "-",
+   "14",
+   "Jl. Contoh 1",
+   "Budi Contoh",
+   "-",
+   "Default",
+   "Active",
+   "",
+   "contoh/1"
+  ],
+  [
+   "Toko Tiruan Dua",
+   "-",
+   "0",
+   "-",
+   "-",
+   "0800000000",
+   "Default",
+   "Active",
+   "",
+   "contoh/2"
+  ],
+  [
+   "warung tiruan",
+   "-",
+   "0",
+   "-",
+   "-",
+   "-",
+   "Default",
+   "Active",
+   "",
+   "contoh/3"
+  ]
+ ]
+}

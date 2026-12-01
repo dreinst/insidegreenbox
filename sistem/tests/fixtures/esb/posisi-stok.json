@@ -1,0 +1,56 @@
+{
+ "url": "contoh",
+ "kolom": [
+  "#",
+  "Product Name",
+  "Product Code",
+  "Unit",
+  "Category",
+  "Sub Category",
+  "Outlet Qty",
+  "Gudang Qty"
+ ],
+ "total_esb": 2,
+ "baris": [
+  [
+   "1",
+   "Biji Kopi Tiruan",
+   "",
+   "GR",
+   "RAW MATERIAL",
+   "DRY",
+   "1.250,50",
+   "100,00"
+  ],
+  [
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  [
+   "2",
+   "Susu Tiruan",
+   "",
+   "ML",
+   "RAW MATERIAL",
+   "WET",
+   "-40,00",
+   "0,00"
+  ],
+  [
+   "",
+   "",
+   "",
+   "",
+   "",
+   "Total",
+   "1.310,50",
+   "100,00"
+  ]
+ ]
+}

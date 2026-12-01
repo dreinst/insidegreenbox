@@ -1,0 +1,68 @@
+{
+ "url": "contoh",
+ "kolom": [
+  "Unit Name",
+  "Metric",
+  "Notes",
+  "Status",
+  "Action"
+ ],
+ "baris": [
+  [
+   "GR",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/1"
+  ],
+  [
+   "ML",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/2"
+  ],
+  [
+   "Pcs",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/3"
+  ],
+  [
+   "batch @500GR",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/4"
+  ],
+  [
+   "PACK@1000GR",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/5"
+  ],
+  [
+   "Botol@1 L",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/6"
+  ],
+  [
+   "KARUNG@5000GR",
+   "Unit",
+   "-",
+   "Active",
+   "",
+   "uom/view/7"
+  ]
+ ]
+}
