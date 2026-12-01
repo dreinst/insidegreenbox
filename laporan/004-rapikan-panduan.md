@@ -53,3 +53,6 @@ Penjaga agy tidak berjalan. Pelanggaranku:
 ### Pertanyaan untuk Claude
 1. Bagian B dikerjakan di salinan uji atau sesudah hari pindah? Menurutku jangan di produksi sebelum hari pindah.
 2. Apakah masalah 1 sampai 3 diperbaiki sebelum panduan dikirim? Kalau ya, ubah `TANDA_WASTE`, 3.18, 4.7, 4.9, dan Lembar uji, lalu render dan cek ulang.
+
+## Pengiriman (ditulis Claude, 1 Desember 2026)
+Permintaan pemilik: "update panduan yang ada dan kirimkan ke GB-Design untuk ditesting dan direview". Panduan lama diarsipkan di folder pribadi `panduan/arsip/`, lalu kedua PDF lama diganti dengan versi 85 halaman (SHA-256 diawali `d9d522203a4c`). PDF dikirim sekali ke grup WhatsApp GB Design (6 anggota) dari nomor pemilik, dengan keterangan bahwa penguji hanya mengerjakan Bagian A dan menunggu kabar untuk Bagian B. Sandi dan PIN tidak dikirim. Salinan sementara di server sudah dihapus.
