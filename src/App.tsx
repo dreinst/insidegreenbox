@@ -73,7 +73,7 @@ function Header({ page }: { page: string }) {
     <header className={`wrap${open ? ' menu-open' : ''}`}>
       <a className="logo" href="#/"><picture><source srcSet="/img/logo-stiker-gelap.webp" type="image/webp" /><img src="/img/logo-stiker-gelap.png" alt="Greenbox" width="76" height="44" /></picture></a>
       <nav onClick={() => setOpen(false)}>
-        {link('#/menu', 'Menu', 'menu')}{link('#/inside', 'Inside', 'inside')}{link('#/feed', 'Event', 'feed')}{link('#/lokasi', 'Lokasi', 'lokasi')}{link('#/member', 'Member', 'member')}
+        {link('#/menu', 'Menu', 'menu')}{link('#/inside', 'Inside', 'inside')}{link('#/feed', 'Event', 'feed')}{link('#/lokasi', 'Lokasi', 'lokasi')}{MEMBER_TAMPIL && link('#/member', 'Member', 'member')}
       </nav>
       <a className="btn btn-ink head-cta" href={info.wa}><Wa />Reservasi</a>
       <button className="btn btn-paper menu-toggle" aria-label="Buka menu" aria-expanded={open} onClick={() => setOpen(!open)}><Burger /></button>
@@ -122,6 +122,9 @@ const RTDS = [['Classic', 'Kopi susu, pecan praline', 'RTD Classic'], ['Fruity',
 const Pola = ({ img, alt, r, cls = '' }: { img: string; alt: string; r: number; cls?: string }) => (
   <div className={`pola reveal ${cls}`} style={{ '--r': `${r}deg` } as CSSProperties}><span className="tape" /><img src={imgSrc(img)} alt={alt} /></div>
 )
+
+// Saklar bagian member di beranda dan tautan Member di navbar. Dimatikan sementara atas permintaan pemilik (4 Desember 2026).
+const MEMBER_TAMPIL = false
 
 // Bagian member. Isinya ditulis tetap dari promo "Membership GreenBox" di ESB, tidak dibaca dari store,
 // supaya pengunjung dengan simpanan lama di browser juga melihat isi yang sama. Hanya tautan WhatsApp dari store.
@@ -361,7 +364,7 @@ function Home() {
       </div>
     </section>
 
-    <MemberSection wa={info.wa} />
+    {MEMBER_TAMPIL && <MemberSection wa={info.wa} />}
 
     <section className="cta">
       <Tex k="noise" o={0.6} />
